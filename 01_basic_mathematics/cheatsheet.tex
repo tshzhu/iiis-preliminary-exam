@@ -1,0 +1,791 @@
+% !TEX program = xelatex
+% Basic Mathematics exam cheatsheet.
+\documentclass[../00_cheatsheet/cheatsheet.tex]{subfiles}
+\begin{document}
+\CheatModuleBegin
+
+\section{01 Basic Mathematics}
+
+\subsection{Linear Algebra and Statistical Estimation}
+
+\subsubsection*{Gauss--Markov 定理}
+\paragraph{模型与假设.} 设
+\[
+y=X\beta+\varepsilon,\qquad
+y\in\mathbb R^n,\quad X\in\mathbb R^{n\times p},\quad
+\beta\in\mathbb R^p,
+\]
+其中 $X$ 不含 intercept column. 假设 $X$ 满列秩, 且给定 $X$ 有
+\[
+\mathbb E[\varepsilon\mid X]=0,\qquad
+\operatorname{Cov}(\varepsilon\mid X)=\sigma^2I_n,\qquad \sigma^2>0.
+\]
+BLUE 结论不需要 Gaussian 假设. 若 $X$ 不满列秩, 则 $\beta$ 不可完全识别, 需改用 estimable function 或 pseudoinverse.
+
+\paragraph{OLS 与无偏条件.} 定义
+\[
+B=(X^TX)^{-1}X^T\in\mathbb R^{p\times n},\qquad
+\widehat\beta_B=By.
+\]
+因 $BX=I_p$, $\widehat\beta_B$ 条件无偏, 且
+\[
+\operatorname{Cov}(\widehat\beta_B\mid X)
+=\sigma^2BB^T=\sigma^2(X^TX)^{-1}.
+\]
+对任意固定或 $X$-measurable 的 $A\in\mathbb R^{p\times n}$, $Ay$ 对所有 $\beta$ 条件无偏当且仅当 $AX=I_p$; random design 下按几乎处处理解.
+
+\paragraph{协方差比较.} 令 $D=A-B$. 由 $AX=BX=I_p$ 得 $DX=0$, 因而
+\[
+BD^T=(X^TX)^{-1}X^TD^T=0,\qquad DB^T=0.
+\]
+展开 $AA^T$ 后交叉项为零:
+\[
+AA^T-BB^T=DD^T.
+\]
+所以
+\[
+\operatorname{Cov}(\widehat\beta_A\mid X)
+-\operatorname{Cov}(\widehat\beta_B\mid X)
+=\sigma^2DD^T\succeq0.
+\]
+因此 OLS 在 Loewner order 下具有最小协方差, 且等号当且仅当 $D=0$.
+
+\subsubsection*{一维线性回归}
+\paragraph{目标与正规方程.} 对观测对 $(x_i,y_i)_{i=1}^n$, 拟合 $y_i\approx wx_i+b$:
+\[
+Q(w,b)=\sum_{i=1}^n(y_i-wx_i-b)^2.
+\]
+normal equations 为
+\[
+\sum_i x_i(y_i-\widehat w x_i-\widehat b)=0,\qquad
+\sum_i(y_i-\widehat w x_i-\widehat b)=0,
+\]
+等价地,
+\[
+\begin{bmatrix}
+\sum_i x_i^2&\sum_i x_i\\
+\sum_i x_i&n
+\end{bmatrix}
+\begin{bmatrix}\widehat w\\\widehat b\end{bmatrix}
+=\begin{bmatrix}\sum_i x_iy_i\\\sum_i y_i\end{bmatrix}.
+\]
+
+\paragraph{中心化解.} 令 $\bar x=n^{-1}\sum_i x_i$, $\bar y=n^{-1}\sum_i y_i$,
+\[
+S_{xx}=\sum_i(x_i-\bar x)^2,\qquad
+S_{xy}=\sum_i(x_i-\bar x)(y_i-\bar y).
+\]
+第二个方程给出 $\widehat b=\bar y-\widehat w\bar x$, 代入第一个得 $S_{xy}-\widehat wS_{xx}=0$. 因此 $S_{xx}>0$ 时,
+\[
+\widehat w=\frac{S_{xy}}{S_{xx}},\qquad
+\widehat b=\bar y-\widehat w\bar x.
+\]
+
+\paragraph{退化情形.} $S_{xx}=0$ 当且仅当所有 $x_i=x_0$. 此时仅 $c=wx_0+b$ 可识别, 最小值在直线
+\[
+wx_0+b=\bar y,
+\]
+上取得, slope/intercept 不唯一. 当 $S_{xx}>0$ 时 normal-equation matrix 的行列式为 $nS_{xx}>0$, 解唯一.
+
+\subsection{Probability, Combinatorics and Stochastic Processes}
+
+\subsubsection*{平方损失下的条件期望}
+\paragraph{条件风险.} 假设 $\mathbb E[Y^2]<\infty$, 令 $m(X)=\mathbb E[Y\mid X]$. 给定 $X$, 对标量预测 $a\in\mathbb R$ 有
+\[
+\begin{aligned}
+R_X(a)
+&=\mathbb E[(a-Y)^2\mid X]\\
+&=a^2-2a\mathbb E[Y\mid X]+\mathbb E[Y^2\mid X]\\
+&=(a-m(X))^2+\mathbb E[Y^2\mid X]-m(X)^2\\
+&=(a-m(X))^2+\operatorname{Var}(Y\mid X).
+\end{aligned}
+\]
+
+\paragraph{逐点最优与整体风险.} 条件方差项与 $a$ 无关, 且 $(a-m(X))^2\ge0$, 故几乎处处唯一最优预测为 $a=m(X)$. 对任意平方风险有限的可测预测函数 $f(X)$,
+\[
+\mathbb E[(f(X)-Y)^2]
+=\mathbb E[\operatorname{Var}(Y\mid X)]
++\mathbb E[(f(X)-\mathbb E[Y\mid X])^2].
+\]
+因此 $f^*(X)=\mathbb E[Y\mid X]$ 在 $P_X$-almost surely 意义下唯一.
+
+\subsubsection*{常见概率分布}
+\paragraph{离散分布.}
+\begin{itemize}
+  \item \textbf{Bernoulli}$(p)$: $\Pr(X=1)=p$, $\mathbb E[X]=p$, $\operatorname{Var}(X)=p(1-p)$.
+  \item \textbf{Binomial}$(n,p)$: $\Pr(X=k)=\binom nkp^k(1-p)^{n-k}$ ($k=0,\ldots,n$); $\mathbb E[X]=np$, $\operatorname{Var}(X)=np(1-p)$.
+  \item \textbf{Geometric}$(p)$ (试验至首次成功的次数): $\Pr(X=k)=p(1-p)^{k-1}$ ($k\ge1$); $\mathbb E[X]=1/p$, $\operatorname{Var}(X)=(1-p)/p^2$.
+  \item \textbf{Poisson}$(\lambda)$: $\Pr(X=k)=e^{-\lambda}\lambda^k/k!$ ($k\ge0$); $\mathbb E[X]=\operatorname{Var}(X)=\lambda$.
+\end{itemize}
+\paragraph{连续分布.}
+\begin{itemize}
+  \item \textbf{Uniform}$(a,b)$: $f(x)=\mathbf 1_{[a,b]}(x)/(b-a)$; $\mathbb E[X]=(a+b)/2$, $\operatorname{Var}(X)=(b-a)^2/12$.
+  \item \textbf{Exponential}$(\lambda)$ (rate $\lambda$): $f(x)=\lambda e^{-\lambda x}\mathbf 1_{\{x\ge0\}}$; $\mathbb E[X]=1/\lambda$, $\operatorname{Var}(X)=1/\lambda^2$.
+  \item \textbf{Gamma}$(\alpha,\lambda)$ (shape $\alpha$, rate $\lambda$): $f(x)=\lambda^\alpha x^{\alpha-1}e^{-\lambda x}/\Gamma(\alpha)$ ($x>0$); $\mathbb E[X]=\alpha/\lambda$, $\operatorname{Var}(X)=\alpha/\lambda^2$.
+  \item \textbf{Normal}$(\mu,\sigma^2)$: $f(x)=e^{-(x-\mu)^2/(2\sigma^2)}/\sqrt{2\pi\sigma^2}$; $\mathbb E[X]=\mu$, $\operatorname{Var}(X)=\sigma^2$.
+\end{itemize}
+
+\subsubsection*{全方差公式}
+\paragraph{证明.} 假设 $\mathbb E[Y^2]<\infty$, 令 $m(X)=\mathbb E[Y\mid X]$. 因 $m(X)-\mathbb E Y$ 是 $X$-measurable, 且 $\mathbb E[Y-m(X)\mid X]=0$, 交叉项为零:
+\[
+\mathbb E[(Y-m(X))(m(X)-\mathbb E Y)]=0.
+\]
+将 $Y-\mathbb E Y=(Y-m(X))+(m(X)-\mathbb E Y)$ 平方并取期望, 得
+\[
+\begin{aligned}
+\operatorname{Var}(Y)
+&=\mathbb E[(Y-m(X))^2]+\mathbb E[(m(X)-\mathbb E Y)^2]\\
+&=\mathbb E[\operatorname{Var}(Y\mid X)]
++\operatorname{Var}(\mathbb E[Y\mid X]).
+\end{aligned}
+\]
+
+\subsubsection*{标准正态矩}
+\paragraph{递推与矩公式.} 令 $Z\sim\mathcal N(0,1)$, 密度为
+\[
+\phi(z)=\frac1{\sqrt{2\pi}}e^{-z^2/2},\qquad
+m_r=\mathbb E[Z^r].
+\]
+由 $\phi'(z)=-z\phi(z)$, 对 $r\ge2$ 分部积分得
+\[
+m_r=-\int_{\mathbb R}z^{r-1}\phi'(z)\,\diff z
+=(r-1)m_{r-2},
+\]
+边界项在 $\pm\infty$ 均为零. 再由对称性 $m_1=0$ 且 $m_0=1$, 可得
+\[
+\mathbb E[Z^{2k}]=(2k-1)!!
+=\frac{(2k)!}{2^k k!},\quad k\ge1;
+\qquad
+\mathbb E[Z^{2k+1}]=0,\quad k\ge0.
+\]
+
+\subsubsection*{Mills ratio 尾界}
+\paragraph{尾概率界.} 记 $\overline\Phi(x)=1-\Phi(x)$ 和
+$R(x)=\overline\Phi(x)/\phi(x)$. 对 $x>0$, 因 $t\ge x$,
+\[
+\overline\Phi(x)=\int_x^\infty\phi(t)\,\diff t
+\le\frac1x\int_x^\infty t\phi(t)\,\diff t
+=\frac{\phi(x)}x.
+\]
+再对积分分部积分,
+\[
+\overline\Phi(x)=\frac{\phi(x)}x-\int_x^\infty\frac{\phi(t)}{t^2}\,\diff t
+\ge\frac{\phi(x)}x-\frac{\overline\Phi(x)}{x^2},
+\]
+所以
+\[
+\frac{x}{1+x^2}<R(x)<\frac1x,\qquad x>0,
+\qquad xR(x)\to1\quad(x\to\infty).
+\]
+上述界要求 $x>0$.
+
+\subsubsection*{Gaussian 特征函数与熵}
+\paragraph{一维与高维特征函数和 MGF.} 对实数 $a$ 配方, 再令 $a=\mathrm i t$ 作解析延拓, 得
+\[
+\mathbb E[e^{aZ}]=\frac1{\sqrt{2\pi}}\int_{\mathbb R}e^{az-z^2/2}\,\diff z
+=e^{a^2/2}.
+\]
+因此, 若 $X\sim\mathcal N(\mu,\sigma^2)$ 且 $\sigma>0$,
+\[
+\begin{aligned}
+\varphi_X(t)&=\mathbb E[e^{\mathrm i tX}]
+=e^{\mathrm i\mu t-\sigma^2t^2/2},\\
+M_X(t)&=\mathbb E[e^{tX}]
+=e^{\mu t+\sigma^2t^2/2}.
+\end{aligned}
+\]
+一维特征函数与 MGF 对所有实数 $t$ 有限.
+其中 $\sigma^2$ 是方差. 对 $X\sim\mathcal N_d(\mu,\Sigma)$, $\Sigma\succ0$, $t\in\mathbb R^d$,
+\[
+\begin{aligned}
+\varphi_X(t)&=\mathbb E[e^{\mathrm i t^\top X}]
+=\exp\left(\mathrm i t^\top\mu-\frac12t^\top\Sigma t\right),\\
+M_X(t)&=\mathbb E[e^{t^\top X}]
+=\exp\left(t^\top\mu+\frac12t^\top\Sigma t\right).
+\end{aligned}
+\]
+
+\paragraph{微分熵.} 一维与 $d$ 维 Gaussian 的微分熵分别为
+\[
+\begin{aligned}
+h(X)&=\frac12\log(2\pi e\sigma^2),\\
+h(X)&=\frac12\log\left((2\pi e)^d\det\Sigma\right),\qquad \Sigma\succ0.
+\end{aligned}
+\]
+
+\subsubsection*{Gaussian KL 散度}
+\paragraph{一维推导.} 设 $P_j=\mathcal N(\mu_j,\sigma_j^2)$, $\sigma_j>0$, 密度为 $p_j$. 对 $X\sim P_1$,
+\[
+\begin{aligned}
+\log\frac{p_1(X)}{p_0(X)}
+&=\log\frac{\sigma_0}{\sigma_1}
+-\frac{(X-\mu_1)^2}{2\sigma_1^2}
++\frac{(X-\mu_0)^2}{2\sigma_0^2}.
+\end{aligned}
+\]
+令 $X=\mu_1+\sigma_1 Z$, 其中 $Z\sim\mathcal N(0,1)$. 则
+\[
+\mathbb E_1[(X-\mu_1)^2]=\sigma_1^2,
+\qquad
+\mathbb E_1[(X-\mu_0)^2]
+=(\mu_1-\mu_0)^2+\sigma_1^2,
+\]
+因为 $\mathbb E[Z]=0$, $\mathbb E[Z^2]=1$. 代入对数密度比得
+\[
+\begin{aligned}
+D_{\mathrm{KL}}(P_1\|P_0)
+&=\mathbb E_1\left[\log\frac{p_1(X)}{p_0(X)}\right]\\
+&=\log\frac{\sigma_0}{\sigma_1}-\frac12
++\frac{\sigma_1^2+(\mu_1-\mu_0)^2}{2\sigma_0^2}\\
+&=\frac12\left[
+\log\frac{\sigma_0^2}{\sigma_1^2}
+-1+\frac{\sigma_1^2+(\mu_1-\mu_0)^2}{\sigma_0^2}
+\right]\ge0.
+\end{aligned}
+\]
+KL 不对称, 第一个参数指定期望分布, 分母由第二个参数给出. 高维情形, 若 $P_j=\mathcal N_d(\mu_j,\Sigma_j)$ 且 $\Sigma_j\succ0$, 则
+\[
+\begin{aligned}
+D_{\mathrm{KL}}(P_1\|P_0)
+=\frac12\biggl[&
+\operatorname{tr}(\Sigma_0^{-1}\Sigma_1)-d
++\log\frac{\det\Sigma_0}{\det\Sigma_1}\\
+&+(\mu_0-\mu_1)^\top\Sigma_0^{-1}(\mu_0-\mu_1)
+\biggr].
+\end{aligned}
+\]
+
+\subsubsection*{独立连续变量变换}
+\paragraph{共同换元公式.} 设 $X,Y$ 独立连续, 密度与支持分别为 $f_X,f_Y$ 和 $S_X,S_Y$, 故 $f_{X,Y}(x,y)=f_X(x)f_Y(y)$. 对 $Z=g(X,Y)$, 先写条件 CDF:
+\[
+F_Z(z)=\int_{S_X}\Pr\{g(x,Y)\le z\}f_X(x)\,\diff x.
+\]
+若 $(x,y)\mapsto(z,w)$ 可逆, 则
+\[
+f_Z(z)=\int_{\mathcal D_z}f_X(x(z,w))f_Y(y(z,w))
+\left|\det\frac{\partial(x,y)}{\partial(z,w)}\right|\,\diff w,
+\]
+其中 $\mathcal D_z$ 只保留满足原支持的点; 多个逆分支的密度贡献相加. 以下密度公式按几乎处处理解.
+
+\paragraph{和.} 对 $Z=X+Y$,
+\[
+\begin{aligned}
+F_Z(z)&=\int_{S_X}F_Y(z-x)f_X(x)\,\diff x,\\
+f_Z(z)&=\int_{S_X\cap(z-S_Y)}f_X(x)f_Y(z-x)\,\diff x.
+\end{aligned}
+\]
+逆映射为 $y=z-x$, Jacobian 绝对值为 $1$, 支持为 $S_X+S_Y$.
+
+\paragraph{差.} 对 $Z=X-Y$,
+\[
+\begin{aligned}
+F_Z(z)&=\int_{S_X}\bigl[1-F_Y(x-z)\bigr]f_X(x)\,\diff x,\\
+f_Z(z)&=\int_{S_X\cap(z+S_Y)}f_X(x)f_Y(x-z)\,\diff x.
+\end{aligned}
+\]
+逆映射为 $y=x-z$, Jacobian 绝对值为 $1$, 支持为 $S_X-S_Y$.
+
+\paragraph{积.} 令 $S_X^+=S_X\cap(0,\infty)$, $S_X^-=S_X\cap(-\infty,0)$. 对 $Z=XY$, 按 $X$ 的符号分支有
+\[
+F_Z(z)=\int_{S_X^+}F_Y(z/x)f_X(x)\,\diff x
++\int_{S_X^-}\bigl[1-F_Y(z/x)\bigr]f_X(x)\,\diff x.
+\]
+逆映射为 $y=z/x$, Jacobian 绝对值为 $1/|x|$:
+\[
+\left|\det\frac{\partial(x,y)}{\partial(x,z)}\right|=\frac1{|x|}.
+\]
+\[
+\begin{aligned}
+f_Z(z)&=\int_{\mathcal D_z^\times}
+f_X(x)f_Y(z/x)\frac{\diff x}{|x|},\\
+\mathcal D_z^\times&=\{x\in S_X:x\ne0,\ z/x\in S_Y\}.
+\end{aligned}
+\]
+支持为 $\{xy:x\in S_X,y\in S_Y\}$. 连续性保证 $X=0$ 的奇异分支概率为零, 但密度在 $z=0$ 可无界.
+
+\paragraph{商.} 令 $S_Y^+=S_Y\cap(0,\infty)$, $S_Y^-=S_Y\cap(-\infty,0)$. 对 $Z=X/Y$, 按 $Y$ 的符号分支有
+\[
+F_Z(z)=\int_{S_Y^+}F_X(zy)f_Y(y)\,\diff y
++\int_{S_Y^-}\bigl[1-F_X(zy)\bigr]f_Y(y)\,\diff y.
+\]
+逆映射为 $x=zy$, Jacobian 绝对值为 $|y|$:
+\[
+\left|\det\frac{\partial(x,y)}{\partial(z,y)}\right|=|y|.
+\]
+\[
+\begin{aligned}
+f_Z(z)&=\int_{\mathcal D_z^\div}f_X(zy)f_Y(y)|y|\,\diff y,\\
+\mathcal D_z^\div&=\{y\in S_Y:y\ne0,\ zy\in S_X\}.
+\end{aligned}
+\]
+支持为 $\{x/y:x\in S_X,y\in S_Y,y\ne0\}$. 连续性保证 $Y=0$ 的分支概率为零; 若 $Y$ 在零点有原子, 比值需另行定义.
+
+\paragraph{边界.} 积分域必须同时满足两个变量的支持条件. 积密度可在 $z=0$ 无界; 当 $y$ 接近零时商密度可有重尾, CDF 公式在此时仍可作为定义.
+
+\subsubsection*{次序统计量}
+\paragraph{设定与联合密度.} 设 $X_1,\ldots,X_n$ iid 连续, 具有相同的 CDF $F$ 和密度 $f$, 次序统计量记为 $X_{(1)}\le\cdots\le X_{(n)}$. 当 $x_1<\cdots<x_n$ 时,
+\[
+f_{X_{(1)},\ldots,X_{(n)}}(x_1,\ldots,x_n)
+=n!\prod_{i=1}^nf(x_i)\,
+\mathbf 1_{\{x_1<\cdots<x_n\}}.
+\]
+每个有序向量对应 $n!$ 种标签排列, 其乘积密度和 Jacobian 相同, 故联合密度有系数 $n!$.
+
+\paragraph{最小值与最大值.} 令 $L=X_{(1)}$, $U=X_{(n)}$. 由独立性,
+\[
+\begin{aligned}
+F_L(x)&=1-[1-F(x)]^n,&
+\Pr(L>x)&=[1-F(x)]^n,\\
+f_L(x)&=n[1-F(x)]^{n-1}f(x),\\[2pt]
+F_U(x)&=F(x)^n,&
+\Pr(U>x)&=1-F(x)^n,\\
+f_U(x)&=nF(x)^{n-1}f(x).
+\end{aligned}
+\]
+密度等式按几乎处处理解.
+
+\paragraph{二项计数与第 $k$ 个 CDF.} 固定 $x$, 令
+\[
+N_x=\sum_{i=1}^n\mathbf 1_{\{X_i\le x\}}
+\sim\operatorname{Bin}\bigl(n,F(x)\bigr).
+\]
+对 $1\le k\le n$,
+\[
+\begin{aligned}
+F_{X_{(k)}}(x)
+&=\Pr\{X_{(k)}\le x\}
+=\Pr\{N_x\ge k\}\\
+&=\sum_{j=k}^n\binom njF(x)^j[1-F(x)]^{n-j},\\
+\Pr\{X_{(k)}>x\}
+&=\Pr\{N_x\le k-1\}
+=\sum_{j=0}^{k-1}\binom njF(x)^j[1-F(x)]^{n-j}.
+\end{aligned}
+\]
+
+\paragraph{求导与中间项相消.} 令 $q=F(x)$,
+\[
+a_j(q)=\binom njq^j(1-q)^{n-j},\qquad
+c_r(q)=\binom{n-1}{r}q^r(1-q)^{n-1-r}.
+\]
+在 $F'(x)=f(x)$ 且 $0<q<1$ 处,
+\[
+\begin{aligned}
+\frac{\diff}{\diff x}a_j(F(x))
+&=f(x)\binom nj\bigl[jq^{j-1}(1-q)^{n-j}\\
+&\quad -(n-j)q^j(1-q)^{n-j-1}\bigr].
+\end{aligned}
+\]
+利用恒等式 $j\binom nj=n\binom{n-1}{j-1}$ 与
+$(n-j)\binom nj=n\binom{n-1}{j}$,
+\[
+\begin{aligned}
+f_{X_{(k)}}(x)
+&=\sum_{j=k}^n\frac{\diff}{\diff x}a_j(F(x))\\
+&=nf(x)\left[\sum_{r=k-1}^{n-1}c_r(q)-\sum_{r=k}^{n-1}c_r(q)\right]\\
+&=nf(x)c_{k-1}(q)\\
+&=n\binom{n-1}{k-1}q^{k-1}(1-q)^{n-k}f(x).
+\end{aligned}
+\]
+求和后 $r=k,\ldots,n-1$ 的中间项相消, 得到第 $k$ 个次序统计量的密度; $k=1,n$ 时分别恢复最小值与最大值密度.
+
+\paragraph{支持.} 联合密度仅在 $x_1<\cdots<x_n$ 且各变量公共支持内非零; 第 $k$ 个次序统计量密度也仅在公共支持内非零. 端点和零概率相等值不改变连续分布.
+
+\subsubsection*{常用向量不等式}
+\paragraph{Cauchy--Schwarz 与 Young.} 对 $a,b\in\mathbb R^d$ 和 $t>0$,
+\[
+|\langle a,b\rangle|\le\|a\|\|b\|,
+\qquad
+\langle a,b\rangle\le\frac{\|a\|^2}{2t}+\frac{t\|b\|^2}{2}.
+\]
+对任一符号,
+\[
+\frac12\|a\|^2-\|b\|^2
+\le\|a\pm b\|^2
+\le2\|a\|^2+2\|b\|^2.
+\]
+\subsubsection*{Markov, Chebyshev 与集中界}
+\paragraph{Markov 与 Chebyshev.} 若 $Y\ge0$ a.s., $\mathbb E[Y]<\infty$, $t>0$, 则逐点有 $Y\ge t\mathbf 1_{\{Y\ge t\}}$, 因而
+\[
+\mathbb E[Y]\ge\mathbb E[t\mathbf 1_{\{Y\ge t\}}]
+=t\Pr(Y\ge t)
+\Longrightarrow
+\Pr(Y\ge t)\le\frac{\mathbb E[Y]}{t}.
+\]
+若 $X$ 均值为 $\mu$ 且方差有限, 将 Markov 不等式用于 $(X-\mu)^2$ 和阈值 $t^2$, 得
+\[
+\begin{aligned}
+\Pr(|X-\mu|\ge t)
+&=\Pr\bigl((X-\mu)^2\ge t^2\bigr)\\
+&\le\frac{\mathbb E[(X-\mu)^2]}{t^2}\\
+&=\frac{\operatorname{Var}(X)}{t^2},\qquad t>0.
+\end{aligned}
+\]
+
+\paragraph{Sub-Gaussian MGF 与 Chernoff.} 若随机变量 $X$ 的均值为 $\mu$, 且对某个 $\sigma>0$ 有
+\[
+\mathbb E\!\left[e^{\lambda(X-\mu)}\right]
+\le\exp\!\left(\frac{\lambda^2\sigma^2}{2}\right)
+\qquad(\lambda\in\mathbb R).
+\]
+对 $t>0$ 和 $\lambda\ge0$,
+\[
+\Pr(X-\mu\ge t)\le\exp\!\left(-\lambda t+\frac{\lambda^2\sigma^2}{2}\right).
+\]
+取 $\lambda=t/\sigma^2$ 得
+\[
+\Pr(X-\mu\ge t)\le e^{-t^2/(2\sigma^2)},\qquad
+\Pr(|X-\mu|\ge t)\le2e^{-t^2/(2\sigma^2)}.
+\]
+双侧界对 $-X$ 同理, $t=0$ 时显然. $\sigma$ 是 MGF 上界参数, 不一定等于标准差; 若方差有限, 则 $\operatorname{Var}(X)\le\sigma^2$.
+
+\paragraph{常见参数.} 以下是中心化变量的有效参数, 不一定是最小值:
+\[
+\begin{aligned}
+X\sim\mathcal N(\mu,s^2)&:\ \sigma=s,\\
+X\in\{-a,+a\}\text{ equiprobably}&:\ \sigma=a,\\
+X\in[a,b]\ \text{a.s.}&:\ \sigma=(b-a)/2.
+\end{aligned}
+\]
+前两种情形中 $\sigma$ 为标准差; 有界变量的参数来自 Hoeffding lemma. 对称 $\pm a$ 情形有 $\mathbb E[e^{\lambda X}]=\cosh(a\lambda)\le e^{a^2\lambda^2/2}$. 对 $X\in[a,b]$,
+\[
+\mathbb E[e^{\lambda(X-\mathbb E X)}]
+\le e^{\lambda^2(b-a)^2/8}.
+\]
+
+\paragraph{独立和与 Hoeffding.} 设 $X_1,\ldots,X_n$ 独立, $\mu_i=\mathbb E[X_i]$, 且对应 sub-Gaussian 参数为 $\sigma_i$. 令
+\[
+S=\sum_i(X_i-\mu_i),\qquad V=\sum_i\sigma_i^2>0.
+\]
+独立性和 MGF 界给出 $\mathbb E[e^{\lambda S}]\le e^{\lambda^2V/2}$. 对 $t>0$ 取 $\lambda=t/V$:
+\[
+\begin{aligned}
+\Pr(S\ge t)&\le e^{-t^2/(2V)},\\
+\Pr(|S|\ge t)&\le2e^{-t^2/(2V)}.
+\end{aligned}
+\]
+若 $X_i\in[a_i,b_i]$ a.s., 可取 $\sigma_i=(b_i-a_i)/2$:
+\[
+\begin{aligned}
+\Pr(S\ge t)&\le\exp\!\left(-\frac{2t^2}{\sum_i(b_i-a_i)^2}\right),\\
+\Pr(|S|\ge t)&\le2\exp\!\left(-\frac{2t^2}{\sum_i(b_i-a_i)^2}\right).
+\end{aligned}
+\]
+若区间相同为 $[a,b]$, 分母化为 $n(b-a)^2$.
+
+\subsection{Information Theory}
+
+\subsubsection*{KL 散度与 Gibbs 不等式}
+\paragraph{定义.} 设分布 $P,Q$ 对共同测度 $\nu$ 绝对连续, 密度为 $p,q$, 则
+\[
+D_{\mathrm{KL}}(P\|Q)
+=\int p\log\frac pq\,\diff\nu
+=\mathbb E_P\!\left[\log\frac{p(X)}{q(X)}\right].
+\]
+离散情形积分为求和; 约定 $0\log(0/q)=0$, 而 $p>0,q=0$ 时 KL 为 $+\infty$.
+
+\paragraph{非负性.} 若 $P\ll Q$, 在 $\{p>0\}$ 上用 $-\log u\ge1-u$:
+\[
+\begin{aligned}
+D_{\mathrm{KL}}(P\|Q)
+&=\int_{\{p>0\}}p\left[-\log\frac qp\right]\diff\nu\\
+&\ge1-\int_{\{p>0\}}q\,\diff\nu\ge0.
+\end{aligned}
+\]
+等号当且仅当 $P=Q$ (忽略零测集).
+
+\subsubsection*{互信息与熵恒等式}
+\paragraph{互信息.} 对离散随机变量 $(X,Y)$,
+\[
+\begin{aligned}
+I(X;Y)&:=D_{\mathrm{KL}}(P_{XY}\|P_XP_Y)\\
+&=\mathbb E_{X,Y}\!\left[\log\frac{p(X,Y)}{p_X(X)p_Y(Y)}\right]\\
+&=\mathbb E_X\!\left[D_{\mathrm{KL}}(P_{Y\mid X}\|P_Y)\right]\ge0.
+\end{aligned}
+\]
+最后一个等号由 $p(x,y)=p_X(x)p(y\mid x)$ 得到; 对称形式为 $\mathbb E_Y[D_{\mathrm{KL}}(P_{X\mid Y}\|P_X)]$.
+
+\paragraph{熵表示.} 有限字母表上的熵与条件熵为
+\[
+\begin{aligned}
+H(Y)&=-\sum_y p_Y(y)\log p_Y(y),\\
+H(Y\mid X)&=-\sum_{x,y}p(x,y)\log p(y\mid x),
+\end{aligned}
+\]
+以及
+\[
+\begin{aligned}
+I(X;Y)&=H(Y)-H(Y\mid X)=H(X)-H(X\mid Y)\\
+&=H(X)+H(Y)-H(X,Y).
+\end{aligned}
+\]
+这些熵差公式要求各项有限或组合有定义; 对连续变量, MI 仍按 KL/density-ratio 定义, differential entropy 可为负或无穷, 不能作未定义的 $\infty-\infty$ 相减.
+
+\subsubsection*{条件互信息与链式法则}
+\paragraph{公式.} 对离散 $(X,Y,Z)$,
+\[
+\begin{aligned}
+I(X;Y\mid Z)
+&:=\mathbb E_Z\!\left[D_{\mathrm{KL}}(P_{XY\mid Z}\|P_{X\mid Z}P_{Y\mid Z})\right]\\
+&=\mathbb E_{X,Z}\!\left[D_{\mathrm{KL}}(P_{Y\mid X,Z}\|P_{Y\mid Z})\right]\ge0\\
+&=H(Y\mid Z)-H(Y\mid X,Z)
+\end{aligned}
+\]
+条件熵有限时最后一个等号成立. 互信息链式法则为
+\[
+I(X;Y,Z)=I(X;Y)+I(X;Z\mid Y)=I(X;Z)+I(X;Y\mid Z),
+\]
+若 $P_{XY}\ll Q_{XY}$, KL 链式法则为
+\[
+D_{\mathrm{KL}}(P_{XY}\|Q_{XY})=D_{\mathrm{KL}}(P_X\|Q_X)
++\mathbb E_{P_X}\!\left[D_{\mathrm{KL}}(P_{Y\mid X}\|Q_{Y\mid X})\right].
+\]
+
+\subsection{Convex Optimization and Duality}
+
+\subsubsection*{凸性与光滑性刻画}
+\paragraph{记号.} 对 $f:\mathbb R^d\to\mathbb R$, 定义凸性差与 Bregman divergence:
+\[
+\begin{aligned}
+C_f^\lambda(x,y)&=\lambda f(x)+(1-\lambda)f(y)
+-f(\lambda x+(1-\lambda)y),\\
+D_f(x,y)&=f(x)-f(y)-\langle\nabla f(y),x-y\rangle,
+\qquad \lambda\in[0,1].
+\end{aligned}
+\]
+\paragraph{凸性.} 0阶定义为 $C_f^\lambda(x,y)\ge0$. 若 $f\in C^1$, 等价的一阶刻画为
+\[
+D_f(x,y)\ge0
+\quad\Longleftrightarrow\quad
+\langle\nabla f(x)-\nabla f(y),x-y\rangle\ge0.
+\]
+若 $f\in C^2$, 等价的二阶刻画为
+\[
+\nabla^2f(x)\succeq0.
+\]
+\paragraph{$\mu$-凸.} $\mu\ge0$ 时, 定义为 $x\mapsto f(x)-\frac\mu2\|x\|^2$ 凸. 等价的 0/1/2 阶刻画为
+\[
+\begin{aligned}
+0\text{th}:&\quad C_f^\lambda(x,y)\ge
+\frac\mu2\lambda(1-\lambda)\|x-y\|^2,\\
+1\text{st}:&\quad 2D_f(x,y)\ge\mu\|x-y\|^2,\\
+&\quad \langle\nabla f(x)-\nabla f(y),x-y\rangle
+\ge\mu\|x-y\|^2,\\
+2\text{nd}:&\quad \nabla^2f(x)\succeq\mu I.
+\end{aligned}
+\]
+\paragraph{$L$-smooth.} $L\ge0$ 时, 定义为 $x\mapsto\frac L2\|x\|^2-f(x)$ 凸. 等价的 0/1/2 阶刻画为
+\[
+\begin{aligned}
+0\text{th}:&\quad C_f^\lambda(x,y)\le
+\frac L2\lambda(1-\lambda)\|x-y\|^2,\\
+1\text{st}:&\quad 2D_f(x,y)\le L\|x-y\|^2,\\
+&\quad \langle\nabla f(x)-\nabla f(y),x-y\rangle
+\le L\|x-y\|^2,\\
+2\text{nd}:&\quad \nabla^2f(x)\preceq LI.
+\end{aligned}
+\]
+一阶刻画要求 $f\in C^1$; Hessian 刻画要求 $f\in C^2$.
+
+\subsubsection*{梯度下降的收敛界}
+\paragraph{GD.} 普通 GD 迭代为 $x_{k+1}=x_k-\gamma\nabla f(x_k)$, 其中 $x^*\in\arg\min f$.
+\begin{itemize}
+  \item \textbf{$\mu$-凸且 $L$-smooth:} 若 $0<\gamma\le1/L$,
+  \[
+  \begin{aligned}
+  \|x_k-x^*\|^2&\le(1-\gamma\mu)^k\|x_0-x^*\|^2,\\
+  0\le f(x_k)-f^*&\le\frac{(1-\gamma\mu)^k}{2\gamma}\|x_0-x^*\|^2.
+  \end{aligned}
+  \]
+  \item \textbf{仅凸且 $L$-smooth:} 若 $0<\gamma\le1/L$,
+  \[
+  0\le f(x_K)-f^*\le\frac{\|x_0-x^*\|^2}{2\gamma K}=O(K^{-1}).
+  \]
+\end{itemize}
+
+\subsubsection*{随机梯度与 AC 假设}
+\paragraph{一般 AC 假设.} 设 $g_k$ 为无偏随机梯度, 即 $\mathbb E[g_k\mid x_k]=\nabla f(x_k)$. 要求存在常数 $A,C\ge0$, 使
+\[
+G_k:=\mathbb E[\|g_k-\nabla f(x^*)\|^2\mid x_k]
+\le2A D_f(x_k,x^*)+C.
+\]
+
+\paragraph{$G(x,y)$ 表述.} 对 $\nabla f(x)$ 的无偏估计量 $g(x)$, 令
+\[
+G(x,y):=\mathbb E[\|g(x)-\nabla f(y)\|^2].
+\]
+于是 AC 可写为 $G(x_k,x^*)\le2A D_f(x_k,x^*)+C$. 一个充分条件是对所有 $x,y$ 有 $G(x,y)\le2A D_f(x,y)+C(y)$, 再取 $y=x^*$.
+
+\paragraph{有界方差推出 AC.} 常见情形是 $g(x)=\nabla f(x)+\xi$, $\mathbb E[\xi]=0$ 且 $\mathbb E[\|\xi\|^2]$ 有界. 若 $f$ 凸且 $L$-smooth, $g(x)$ 无偏, 并且
+$\operatorname{Var}[g(x)]:=\mathbb E[\|g(x)-\nabla f(x)\|^2]\le\sigma^2$, 则
+\[
+\begin{aligned}
+G(x,y)
+&=\operatorname{Var}[g(x)]+\|\nabla f(x)-\nabla f(y)\|^2\\
+&\le\sigma^2+2L D_f(x,y).
+\end{aligned}
+\]
+因此可取 $A=L$, $C(y)=\sigma^2$.
+
+\paragraph{强凸 SGD.} 若 $f$ 为 $\mu$-凸且 $\mu>0$, $g_k$ 无偏并满足 AC, 则 $A>0$, $0<\gamma\le1/A$ 时,
+\[
+\mathbb E[\|x_k-x^*\|^2]
+\le(1-\gamma\mu)^k\|x_0-x^*\|^2+\frac{\gamma C}{\mu}.
+\]
+迭代以线性速率收敛到噪声邻域; $C=0$ 时线性收敛到 $x^*$.
+
+\paragraph{仅凸 SGD.} 若 $f$ 凸且满足 AC, $A>0$, $0<\gamma\le1/(2A)$, 将一步递推求和可得
+\[
+\frac1K\sum_{k=0}^{K-1}\mathbb E[D_f(x_k,x^*)]
+\le\frac{\|x_0-x^*\|^2}{2\gamma(1-\gamma A)K}
++\frac{\gamma C}{2(1-\gamma A)}.
+\]
+无约束可微极小点满足 $\nabla f(x^*)=0$, 此时 $D_f(x_k,x^*)=f(x_k)-f^*$. 若 $C>0$, 取 $\gamma=\Theta(K^{-1/2})$ 可得 $O(K^{-1/2})$ 平均界.
+
+\subsubsection*{凸规划与 KKT 条件}
+\paragraph{问题与 Lagrangian.} 考虑可微凸规划
+\[
+p^*=\inf_x\{f_0(x):g_i(x)\le0,\ h_j(x)=0\}.
+\]
+其中 $f_0,g_i$ 凸且 $h_j$ 仿射. 对不等式约束取 $\lambda_i\ge0$, 等式约束乘子 $\nu_j$ 自由:
+\[
+\begin{aligned}
+L(x,\lambda,\nu)
+&=f_0(x)+\sum_i\lambda_i g_i(x)\\
+&\quad+\sum_j\nu_jh_j(x).
+\end{aligned}
+\]
+在 $(x^*,\lambda^*,\nu^*)$ 处, KKT 条件为
+\[
+\begin{gathered}
+g_i(x^*)\le0,\qquad h_j(x^*)=0,\qquad \lambda_i^*\ge0,\\
+\nabla f_0(x^*)+\sum_i\lambda_i^*\nabla g_i(x^*)
++\sum_j\nu_j^*\nabla h_j(x^*)=0,\\
+\lambda_i^*g_i(x^*)=0.
+\end{gathered}
+\]
+
+\paragraph{Slater 与 KKT 适用条件.} 设 $f_0,g_i$ proper convex, $h_j$ affine, 并令
+\[
+\mathcal D=\operatorname{dom}f_0\cap\bigcap_i\operatorname{dom}g_i.
+\]
+Slater 条件要求存在 $\bar x\in\operatorname{ri}(\mathcal D)$ 使得
+\[
+h_j(\bar x)=0,\qquad g_i(\bar x)<0\quad\text{对所有 }i.
+\]
+若所有函数在 $\mathbb R^n$ 上有限且可微, relative-interior 条件自动成立. Slater 是凸规划的 qualification, 不是一般非凸定理.
+
+\paragraph{KKT 必要性与充分性.} 目标和不等式约束凸可微、等式约束仿射时, 任一可行 KKT 点都是全局最优且零对偶间隙; 充分性不需要 Slater. 反之, 若原始最优解取到且满足 Slater, 则 KKT 乘子存在. 缺少 Slater 时, 最优点可能没有 KKT 乘子.
+
+\subsubsection*{拉格朗日对偶与 Fenchel 共轭}
+\paragraph{弱对偶.} 定义
+\[
+q(\lambda,\nu)=\inf_xL(x,\lambda,\nu),\qquad
+d^*=\sup_{\lambda\ge0,\ \nu\ \mathrm{free}}q(\lambda,\nu).
+\]
+对任意原始可行 $x$ 和可行乘子 $(\lambda,\nu)$,
+\[
+\lambda^Tg(x)\le0,\qquad \nu^Th(x)=0,
+\qquad q(\lambda,\nu)\le L(x,\lambda,\nu)\le f_0(x).
+\]
+先对乘子取上确界, 再对原始可行点取下确界, 得
+\[
+d^*\le p^*.
+\]
+该推导不需要凸性或 Slater 条件.
+
+\paragraph{强对偶与取到.} 若数据 proper closed convex, 等式约束仿射, 满足 Slater 且 $p^*\in\mathbb R$, 则凸 Slater 定理给出
+\[
+d^*=p^*,
+\]
+对偶上确界由某个 $(\lambda^*,\nu^*)$ 取到, 但原始下确界未必取到. 若原始最优解存在, Slater 还给出原始--对偶 KKT 证书.
+
+\paragraph{Fenchel 共轭与 Fenchel--Young.} 对 proper 函数 $f:\mathbb R^n\to(-\infty,+\infty]$, 定义
+\[
+f^*(y)=\sup_x\{\langle y,x\rangle-f(x)\}.
+\]
+若 $f$ proper closed convex, 则
+\[
+f(x)+f^*(y)\ge\langle y,x\rangle,
+\]
+等号当且仅当
+\[
+y\in\partial f(x)
+\quad\Longleftrightarrow\quad
+x\in\partial f^*(y).
+\]
+由 subgradient 定义, $y\in\partial f(x)$ 等价于对任意 $z$ 有 $\langle y,z\rangle-f(z)\le\langle y,x\rangle-f(x)$, 因而定义 $f^*(y)$ 的上确界在 $x$ 处取到.
+
+\paragraph{双共轭.} 若 $f$ proper closed convex,
+\[
+f^{**}=f.
+\]
+一般 proper 函数的 $f^{**}$ 是其 lower-semicontinuous convex envelope, 故 $f^{**}\le f$; 等号当且仅当 $f$ closed convex.
+
+\subsubsection*{近端算子与 $\ell_1$ 球投影}
+\paragraph{定义与 indicator prox.} 对 proper closed convex $f$ 和 $\lambda>0$, 按题面约定
+\[
+\operatorname{prox}_{\lambda f}(v)
+=\operatorname*{arg\,min}_x\left(f(x)+\frac1{\lambda}\|x-v\|_2^2\right).
+\]
+对闭凸集 $B$, 定义扩展值 indicator $I_B(x)=0$ ($x\in B$), 否则为 $+\infty$. 取 $\lambda=1$,
+\[
+\operatorname{prox}_{I_B}(v)
+=\operatorname*{arg\,min}_{x\in B}\|x-v\|_2^2
+=P_B(v),
+\]
+这就是到 $B$ 的 Euclidean projection.
+
+\paragraph{$\ell_1$ 球上的 KKT 与阈值.} 令 $B=\{x\in\mathbb R^d:\|x\|_1\le1\}$. 投影目标乘以 $1/2$ 不改变极小点, 于是
+\[
+\min_x\frac12\|x-v\|_2^2
+\quad\mathrm{s.t.}\quad\|x\|_1\le1.
+\]
+\[
+\begin{aligned}
+L(x,\tau)
+&=\frac12\|x-v\|_2^2\\
+&\quad+\tau(\|x\|_1-1),\qquad \tau\ge0.
+\end{aligned}
+\]
+这里 $\tau^*$ 是半缩放目标的乘子; 对未缩放的平方距离, 最优乘子为 $\mu^*=2\tau^*$. 问题为凸且 $x=0$ 严格可行, 故 KKT 充要. 驻点、原始/对偶可行与互补松弛条件为
+\[
+\begin{gathered}
+0\in x^*-v+\tau^*\partial\|x^*\|_1,\\
+\|x^*\|_1\le1,\qquad\tau^*\ge0,\\
+\tau^*(\|x^*\|_1-1)=0.
+\end{gathered}
+\]
+由 $\partial|x_i|=\{\operatorname{sign}(x_i)\}$ ($x_i\ne0$) 及 $\partial|0|=[-1,1]$, 逐坐标驻点条件给出
+\[
+x_i^*=
+\begin{cases}
+v_i-\tau^*,&v_i>\tau^*,\\
+0,&|v_i|\le\tau^*,\\
+v_i+\tau^*,&v_i<-\tau^*
+\end{cases}
+=\operatorname{sign}(v_i)(|v_i|-\tau^*)_+.
+\]
+若 $\|v\|_1\le1$, 则 $x^*=v,\tau^*=0$. 否则 $\tau^*>0$, 由互补松弛约束取等号. 将阈值解代入 $\|x^*\|_1=1$ 得
+\[
+g(\tau^*):=\sum_{i=1}^d(|v_i|-\tau^*)_+=1.
+\]
+函数 $g$ 连续, 且在正值区间严格递减; $g(0)=\|v\|_1>1$, $g(\max_i|v_i|)=0$, 故根存在且唯一. 驻点条件只给出依赖 $\tau$ 的候选解, $\tau^*$ 由可行性和互补松弛确定.
+
+\paragraph{排序求乘子.} 将 $a_i=|v_i|$ 降序排列为 $a_1\ge\cdots\ge a_d$, 令 $S_k=\sum_{i=1}^k a_i$. 若前 $k$ 项 active, 则 $g(\tau)=S_k-k\tau$, 因而 $\tau=(S_k-1)/k$. 活跃边界条件为 $a_k>\tau$; 取满足条件的最大 $k$ 后, 其余坐标均不活跃:
+\[
+k^*=\max\left\{k\in\{1,\ldots,d\}:a_k>\frac{S_k-1}{k}\right\},
+\]
+\begin{enumerate}
+  \item 计算 $\tau^*=(S_{k^*}-1)/k^*$;
+  \item 返回 $x_i^*=\operatorname{sign}(v_i)(|v_i|-\tau^*)_+$.
+\end{enumerate}
+排序耗时 $O(d\log d)$, 前缀和与构造 $x^*$ 耗时 $O(d)$, 总时间为 $O(d\log d)$, 辅助空间为 $O(d)$.
+
+\subsubsection*{Helly 定理}
+设 $C_1,\ldots,C_n\subseteq\mathbb R^d$ 为有限凸集族, $n\ge d+1$. 若任意 $d+1$ 个集合交集非空, 则所有集合交集非空:
+\[
+\bigcap_{i=1}^n C_i\ne\varnothing.
+\]
+
+\CheatModuleEnd
+\end{document}

@@ -1,0 +1,34 @@
+% !TEX program = xelatex
+\documentclass[a4paper]{article}
+
+\usepackage{subfiles}
+\ifSubfilesClassLoaded
+  {\gdef\CheatTemplateRoot{../00_cheatsheet/}%
+   \gdef\CheatModuleBegin{\begin{cheatsheet}}%
+   \gdef\CheatModuleEnd{\end{cheatsheet}}}%
+  {\gdef\CheatTemplateRoot{./}%
+   \gdef\CheatModuleBegin{}%
+   \gdef\CheatModuleEnd{}}
+
+\input{\CheatTemplateRoot config/style.tex}
+\input{\CheatTemplateRoot config/commands.tex}
+
+\newcommand{\CheatModuleDivider}{%
+  \par\vspace{1em}%
+  \divider
+  \vspace{1em}%
+}
+
+\begin{document}
+\begin{cheatsheet}
+\subfile{../01_basic_mathematics/cheatsheet.tex}
+\CheatModuleDivider
+\subfile{../02_basic_algorithms/cheatsheet.tex}
+\CheatModuleDivider
+\subfile{../03_basic_machine_learning/cheatsheet.tex}
+\CheatModuleDivider
+\subfile{../04_deep_learning/cheatsheet.tex}
+\CheatModuleDivider
+\subfile{../05_quantitative_finance/cheatsheet.tex}
+\end{cheatsheet}
+\end{document}

@@ -1,0 +1,720 @@
+% !TEX program = xelatex
+\documentclass[../00_cheatsheet/cheatsheet.tex]{subfiles}
+\begin{document}
+\CheatModuleBegin
+
+\section{05 Quantitative Finance}
+
+\subsection{Futures}
+\subsubsection*{期货与远期合约}
+A futures contract is a standardized exchange-traded agreement in which the long undertakes to buy and the short to sell the underlying at the specified futures price and maturity (or settle in cash under contract rules). Daily mark-to-market settles gains and losses through margin; forwards are usually over-the-counter (OTC) and settled once at $T$.
+\paragraph{理论价格与持有成本.} With deterministic carry and no arbitrage,
+\[
+F_0=S_0e^{rT},\quad F_0=S_0e^{(r-q_d)T},\quad F_0=(S_0-I)e^{rT},
+\]
+for no income, continuous yield $q_d$, and known cash-income present value (PV) $I$. Storage $u$ and convenience yield $y$ enter net carry $r+u-y$.
+\paragraph{升贴水定义与股指方向.} 比较同一到期日的期货 $F_t$ 与现货 $S_t$: $F_t>S_t$ 为期货升水, $F_t<S_t$ 为期货贴水. 按 $B_t=S_t-F_t$, $b_t=B_t/F_t$ 定义基差, 正基差对应贴水, 负基差对应升水. 这与期限结构的比较不同: $F_{t,T_2}>F_{t,T_1}$ ($T_2>T_1$) 才表示远月高于近月的 contango.
+股指期货的持有成本关系为 $F_0=S_0e^{(r-q_d)T}$, 其中 $r$ 是融资利率, $q_d$ 是预期股息率. 通常 $r>q_d$ 时理论期货升水, $r<q_d$ 时理论贴水; 实际升贴水还受风险溢价、套保需求和市场摩擦影响, 因此没有跨市场、跨时期都成立的固定方向. Contango 下多头从近月 roll 到更贵的远月通常产生负 roll yield, backwardation 下则相反.
+
+\subsubsection*{期货换月与连续合约}
+A continuous futures series adjusts contract-switch gaps for return calculations; raw contract prices remain necessary for sizing and capital.
+\paragraph{换月缺口与复利.} At roll, $g_t=o_t^{new}-p_{t-1}^{old}$, $G_t=\sum_{u\le t}g_u$, $\tilde p_t=p_t-G_t$. Forward roll preserves the start level; backward roll preserves the end level. Additive adjustment can become negative, so use adjusted prices for profit and loss (P\&L) but raw prices for sizing and capital:
+\[
+r_t=\frac{\tilde p_t-\tilde p_{t-1}}{p^{raw}_{t-1}},\qquad K_t=\prod_{u\le t}(1+r_u),\quad K_0=1.
+\]
+
+\subsection{Options}
+\subsubsection*{欧式与美式期权}
+An option gives its buyer the right, but not the obligation, to buy the underlying at strike $K$ (call) or sell it (put); for the premium received, the writer must perform if exercised. A European option is exercisable only at maturity $T$, while an American option may be exercised at any time $\tau\in[t,T]$.
+\paragraph{收益与盈亏.}
+\[
+\begin{aligned}
+C_T&=(S_T-K)^+,&P_T&=(K-S_T)^+,\\
+I_C&=(S-K)^+,&I_P&=(K-S)^+.
+\end{aligned}
+\]
+Long P\&L = payoff $-$ premium; short P\&L = premium $-$ payoff; price = intrinsic value + time value.
+\subsubsection*{常见期权组合的构造与损益}
+每份期权对应一股且到期日相同, 忽略分红、费用和权利金利息. 记 $C_i,P_i$ 为行权价 $K_i$ 的 call 和 put, 权利金为 $c_i,p_i$, 且 $x^+=\max(x,0)$. 到期 profit 等于 payoff 减 debit; 若初始收到 credit, 则加上 credit.
+\paragraph{构造与到期损益.}
+\begin{itemize}
+\item \textbf{Covered Call:} long stock, short 行权价 $K$ 的 call. 到期 payoff 为 $S_T-(S_T-K)^+=\min(S_T,K)$, profit 为 $\min(S_T,K)-S_0+c$. 当 $K\ge S_0$ 时, max gain $K-S_0+c$, max loss $S_0-c$, break-even $S_0-c$.
+\item \textbf{Protective Put:} long stock, long 行权价 $K$ 的 put. Payoff 为 $S_T+(K-S_T)^+=\max(S_T,K)$, profit 为 $\max(S_T,K)-S_0-p$. 当 $K\le S_0$ 时, max loss $S_0-K+p$, break-even $S_0+p$, 上行收益无上限.
+\item \textbf{Bull Spread:} 令 $K_1<K_2$, $W=K_2-K_1$. Bull Call 用 long $C_1$, short $C_2$, debit $D=c_1-c_2$; profit 为 $(S_T-K_1)^+-(S_T-K_2)^+-D$, max loss $D$, max gain $W-D$, break-even $K_1+D$. Bull Put 用 short $P_2$, long $P_1$, credit $N=p_2-p_1$; profit 为 $N-(K_2-S_T)^++(K_1-S_T)^+$, max gain $N$, max loss $W-N$, break-even $K_2-N$.
+\item \textbf{Bear Spread:} 使用相同的 $K_1,K_2,W$. Bear Put 用 long $P_2$, short $P_1$, debit $D=p_2-p_1$; profit 为 $(K_2-S_T)^+-(K_1-S_T)^+-D$, max loss $D$, max gain $W-D$, break-even $K_2-D$. Bear Call 用 short $C_1$, long $C_2$, credit $N=c_1-c_2$; profit 为 $N-(S_T-K_1)^++(S_T-K_2)^+$, max gain $N$, max loss $W-N$, break-even $K_1+N$.
+\item \textbf{Butterfly Spread:} 当 $K_1,K_2,K_3$ 等距时, 采用 long $C_1$, short $2C_2$, long $C_3$. 令 $W=K_2-K_1=K_3-K_2$, debit $D=c_1-2c_2+c_3$. Payoff 化为 $(W-|S_T-K_2|)^+$, profit 为 payoff $-D$; 在 $K_2$ 处 max gain $W-D$, 两翼外 max loss $D$, break-even 为 $K_1+D$ 和 $K_3-D$. Put butterfly 到期 payoff 相同; short butterfly 在两翼外获利 $D$, 在 $K_2$ 处最大亏损 $W-D$.
+\item \textbf{Straddle:} 在同一 $K$ long call 和 put, debit $D=c+p$. Payoff 为 $|S_T-K|$, profit 为 $|S_T-K|-D$; 在 $K$ 处 max loss $D$, break-even 为 $K\pm D$ (较低者仅在非负时有效), 上行收益无上限. Short Straddle 的 profit 为 $D-|S_T-K|$, 在 $K$ 处 max gain $D$, break-even 相同, 上行亏损无上限; 当 $K>D$ 时下行 max loss 为 $K-D$.
+\item \textbf{Strangle:} long 行权价 $K_p$ 的 put 和 $K_c>K_p$ 的 call, debit $D=p_{K_p}+c_{K_c}$. Payoff 为 $(K_p-S_T)^++(S_T-K_c)^+$, profit 为 payoff $-D$; 当 $K_p\le S_T\le K_c$ 时 max loss $D$, break-even 为 $K_p-D$ (非负时有效) 和 $K_c+D$, 上行收益无上限. Short Strangle 在两行权价之间 max gain $D$, break-even 相同, 上行亏损无上限; 当 $K_p>D$ 时下行 max loss 为 $K_p-D$.
+\end{itemize}
+\subsubsection*{欧式期权平价}
+Put--call parity is the no-arbitrage equality for European call price $c$ and put price $p$ with matching exercise and cash flows:
+\[
+c-p=S_0-Ke^{-rT}\quad(q_d=0),\qquad c-p=S_0e^{-q_dT}-Ke^{-rT}.
+\]
+American values use uppercase $C,P$ and generally satisfy bounds rather than equality.
+
+\subsubsection*{美式与欧式期权的定价关系}
+An American option is the supremum of discounted exercise values over admissible stopping times and therefore weakly dominates its European counterpart.
+\paragraph{风险中性表示.} Under the selected risk-neutral measure, for example the unique $\mathbb Q$ in a complete Black--Scholes model,
+\[
+\begin{aligned}
+\mathcal E_t^{\mathbb Q}[X]&\equiv E^{\mathbb Q}[X|\mathcal F_t],\\
+c_t&=e^{-r\tau}\mathcal E_t^{\mathbb Q}[(S_T-K)^+],\\
+C_t&=\operatorname*{ess\,sup}_{\theta\le T}\mathcal E_t^{\mathbb Q}[e^{-r(\theta-t)}(S_\theta-K)^+].
+\end{aligned}
+\]
+Since $\theta=T$ is admissible, $C_t\ge c_t$ and (by the put analogue) $P_t\ge p_t$; the inequality need not be strict.
+
+\subsubsection*{无股息美式看涨期权不提前行权}
+无股息且 $r\ge0$ 时, 美式 call 提前行权会放弃剩余时间价值和延后支付行权价的好处, 因而永不优于继续持有.
+\paragraph{可选抽样证明.} 对任意有界停止时刻 $\theta\in[t,T]$, 折现股票是 $\mathbb Q$-鞅, 且 $(x-K)^+\ge x-K$:
+\[
+\begin{aligned}
+\mathcal E_t^{\mathbb Q}[e^{-r(\theta-t)}S_\theta]&=S_t,\\
+\mathcal E_t^{\mathbb Q}[e^{-r(\theta-t)}(S_\theta-K)^+]&\ge S_t-K\mathcal E_t^{\mathbb Q}[e^{-r(\theta-t)}]\ge S_t-K.
+\end{aligned}
+\]
+结合 payoff 非负性可得任意提前行权的价值不超过 $c_t$. 反过来, $c_\theta\ge(S_\theta-K)^+$ 且折现后的 $c$ 是鞅, 所以每个停止时刻对应的期权价值均不超过 $c_t$; 取 $\theta=T$ 可达到该值. 因此 $\boxed{C_t=c_t}$. 若有股息或 $r<0$, 结论可能失效.
+
+\subsubsection*{期权无套利价格边界}
+以下先假设 $r\ge0$, $\tau=T-t$. 核心做法是比较到期 payoff 与股票、现金头寸的逐状态收益, 再用无套利原则定价.
+\paragraph{无股息欧式边界.} 由 $0\le(S_T-K)^+\le S_T$, $(S_T-K)^+\ge S_T-K$, 以及 $0\le(K-S_T)^+\le K$, $(K-S_T)^+\ge K-S_T$, 对风险中性期望贴现可得
+\[
+\max(S-Ke^{-r\tau},0)\le c\le S,\qquad
+\max(Ke^{-r\tau}-S,0)\le p\le Ke^{-r\tau}.
+\]
+上界来自 payoff 不超过股票或现金头寸, 下界来自 payoff 不低于 $S_T-K$ 或 $K-S_T$ 且价格非负. 因此 call 的上界由 spot 决定, put 的上界由 strike 的现值决定.
+\paragraph{美式边界.} 到期行权和立即行权均可选, 所以 $C\ge c$, $P\ge\max\{p,(K-S)^+\}$. 每个折现后的 put 行权收益不超过 $K$, 故 $P\le K$. 无股息时 $C=c$ 并继承欧式 call 边界. 又 $0\le P-p\le K(1-e^{-r\tau})$, 因为美式 put 的提前行权溢价不超过放弃的 strike 利息; 与 $c-p=S-Ke^{-r\tau}$ 合并得
+\[
+S-K\le C-P\le S-Ke^{-r\tau}.
+\]
+
+\subsubsection*{有股息期权平价与边界}
+连续股息率下, 用 prepaid spot $\bar S=Se^{-q_d\tau}$ 替代无股息公式中的 $S$; 股息可能使美式 call 提前行权有价值.
+\paragraph{平价与欧式边界.} 令 $F=Se^{(r-q_d)\tau}$, 则 $\bar S=Se^{-q_d\tau}=e^{-r\tau}F$. 股票收益的折现期望为 $\bar S$, 因而同样的 payoff 比较给出
+\[
+\begin{aligned}
+\max(\bar S-Ke^{-r\tau},0)&\le c\le\bar S,\\
+\max(Ke^{-r\tau}-\bar S,0)&\le p\le Ke^{-r\tau},\quad c-p=\bar S-Ke^{-r\tau}.
+\end{aligned}
+\]
+当 $r,q_d\ge0$ 时, $C\ge c$, $P\ge p$, 且可立即行权; 将最大股票或现金 payoff 贴现得到 $C\le S$, $P\le K$. 合并可得
+\[
+\begin{aligned}
+\max\{(S-K)^+,e^{-r\tau}(F-K)^+\}&\le C\le S,\\
+\max\{(K-S)^+,e^{-r\tau}(K-F)^+\}&\le P\le K.
+\end{aligned}
+\]
+这些是边界而非有股息美式期权的精确价格公式. 若股息为已知现金流, 其现值为 $D$, 则欧式公式中的 prepaid spot 为 $S-D$.
+
+\subsubsection*{期货与期权套期保值}
+Hedging 用期货或期权抵消已有风险敞口. Futures 主要降低线性价格风险; 支付 option premium 则换取非对称保护, 并保留 strike 之外的部分上行收益.
+\paragraph{套保比例与剩余风险.} 先说明敞口方向、对冲期限和工具. Minimum-variance futures hedge 的比例为
+\[
+h=\frac{\operatorname{Cov}(\Delta S,\Delta F)}{\operatorname{Var}(\Delta F)}.
+\]
+仍会残留 basis、margin、liquidity、rollover、model 及 gamma/vega 风险; 对冲降低风险, 不保证收益.
+
+\subsubsection*{单期二叉树复制与风险中性定价}
+无股息单期二叉树中, 复制组合的到期收益在 up/down 两种状态相同, 因而是无风险 bond, 必须按利率 $r$ 增长.
+\paragraph{消除状态风险.} 设 $S_0$ 为初始股价, 到期 $S_u>S_d$, 衍生品收益为 $V_u,V_d$. 持有一份衍生品并 short $\Delta$ 股:
+\[
+\Pi_0=V_0-\Delta S_0,\qquad
+\Pi_u=V_u-\Delta S_u,\qquad \Pi_d=V_d-\Delta S_d.
+\]
+令两种状态下组合收益相等, 解得
+\[
+\Pi_u=\Pi_d
+\quad\Longrightarrow\quad
+\boxed{\Delta=\frac{V_u-V_d}{S_u-S_d}}.
+\]
+共同的到期价值是无风险 bond payoff:
+\[
+B_T=\Pi_u=\Pi_d
+=V_u-\Delta S_u
+=\frac{S_uV_d-S_dV_u}{S_u-S_d}.
+\]
+\paragraph{贴现与风险中性概率.} 因 $\Pi_0=V_0-\Delta S_0$ 对应到期无风险收益的现值,
+\[
+V_0-\Delta S_0=e^{-rT}B_T
+\quad\Longrightarrow\quad
+V_0=\Delta S_0+e^{-rT}B_T.
+\]
+代入 $\Delta$ 和 $B_T$ 得
+\[
+V_0=\frac{(S_0-e^{-rT}S_d)V_u+(e^{-rT}S_u-S_0)V_d}{S_u-S_d}.
+\]
+由股票的风险中性定价方程定义 up-state risk-neutral probability $q^*$:
+\[
+S_0=e^{-rT}\bigl(q^*S_u+(1-q^*)S_d\bigr),\qquad
+q^*=\frac{e^{rT}S_0-S_d}{S_u-S_d}.
+\]
+于是 $V_0=e^{-rT}\bigl(q^*V_u+(1-q^*)V_d\bigr)$. 严格无套利条件 $S_d<e^{rT}S_0<S_u$ 保证 $0<q^*<1$; $q^*$ 是定价概率, 不是对真实涨跌概率的预测. 多期二叉树在每个节点重复相同复制.
+
+\subsection{Geometric Brownian Motion}
+\subsubsection*{布朗运动定义与基本性质}
+A standard Brownian motion adapted to $(\mathcal F_t)$ is a continuous process with $W_0=0$, independent Gaussian increments, and $W_t-W_s\sim N(0,t-s)$ independent of $\mathcal F_s$ for $s<t$.
+\paragraph{增量与二次变差.} 协方差为 $\operatorname{Cov}(W_s,W_t)=\min(s,t)$, quadratic variation 为 $[W]_t=t$. It\^o 计算中使用
+\[
+(dW)^2=dt,\qquad dt\,dW=(dt)^2=0.
+\]
+\subsubsection*{It\^o 公式}
+It\^o's formula gives the differential of a smooth function of a diffusion, including the second-order quadratic-variation correction. For $dX=a\,dt+b\,dW$ and $f\in C^{1,2}$,
+\[
+df=(f_t+af_x+\tfrac12b^2f_{xx})dt+bf_xdW.
+\]
+The $\tfrac12b^2f_{xx}$ term is the It\^o correction.
+\subsubsection*{鞅定义与两个典型证明}
+A process $(M_t)$ is a martingale when it is adapted, integrable, and satisfies $E[M_t\mid\mathcal F_s]=M_s$ for every $s<t$; zero drift alone does not prove integrability.
+\paragraph{$W_t^2-t$ 的证明.} 令 $M_t=W_t^2-t$. 由 It\^o 公式,
+\[
+dM_t=2W_t\,dW_t,qquad E\!\left[\int_s^tW_u^2du\right]=\int_s^tu\,du<\infty,
+\]
+因此对应 It\^o 积分平方可积、条件期望为零, 故 $E[M_t|\mathcal F_s]=M_s$.
+\paragraph{指数鞅的证明.} 令 $Z_t=\exp(\lambda W_t-\lambda^2t/2)$, 则
+\[
+Z_t=Z_s\exp\{\lambda(W_t-W_s)-\tfrac12\lambda^2(t-s)\}.
+\]
+利用独立增量及 Gaussian moment-generating function (MGF), 有 $E[Z_t|\mathcal F_s]=Z_s$; 等价地, It\^o 公式给出 $dZ_t=\lambda Z_t\,dW_t$. 在有限时间区间上两者都是真鞅.
+
+\subsubsection*{几何布朗运动与风险中性漂移}
+Geometric Brownian motion (GBM) 用常数 drift 和 volatility 描述比例收益, 因而资产价格保持正值并服从 lognormal diffusion.
+\paragraph{物理测度下的模型与显式解.}
+\[
+dS_t=\mu S_t\,dt+\sigma S_t\,dW_t,\qquad
+S_t=S_0\exp\{(\mu-\tfrac12\sigma^2)t+\sigma W_t\}.
+\]
+$\log(S_t/S_0)\sim N((\mu-\sigma^2/2)t,\sigma^2t)$, 所以 $S_t$ 是 lognormal 而非 normal. 区间 $[s,t]$ 中将 $t$ 换为 $t-s$. $\mu$ 是 physical measure 下的 drift; 常数 $\sigma$ 和无跳跃是假设, level correlation 不等于 independent increments.
+\paragraph{风险中性测度下的价格动态.} 风险中性测度 $\mathbb Q$ 使含分红再投资的 discounted gains 成为鞅. 对连续股息率 $q_d$,
+\[
+dS_t=(r-q_d)S_t\,dt+\sigma S_t\,dW_t^{\mathbb Q}.
+\]
+若 $G_t$ 表示 spot 加已再投资分红, 则 discounted total gains $e^{-rt}G_t$ 在 $\mathbb Q$ 下 drift 为零.
+
+\subsection{Black--Scholes}
+\subsubsection*{Black--Scholes 模型与假设}
+The Black--Scholes model (BSM) prices a European claim in a frictionless continuous market where the underlying follows geometric Brownian motion with constant volatility and the claim value is smooth. Here $C,P$ denote European Black--Scholes prices, and $C_t^{\rm mkt}$ is the market price of the same European claim.
+\paragraph{模型假设.} Use deterministic continuously compounded $r$, continuous trading, a divisible stock, shorting and borrowing/lending, no costs or taxes, and $V\in C^{1,2}$ with $V(S,T)=H(S)$.
+
+\subsubsection*{Black--Scholes 方程推导}
+Black--Scholes partial differential equation (PDE) 来自消去衍生品的扩散风险.
+\paragraph{伊藤展开与 Delta-neutral 组合.} 记 $V_t:=V(S_t,t)$. 对 $dS_t=\mu S_tdt+\sigma S_tdW_t$, 由 It\^o 公式
+\[
+dV_t=(\partial_t V+\mu S_t\partial_S V+\tfrac12\sigma^2S_t^2\partial_{SS} V)dt+\sigma S_t\partial_S VdW_t.
+\]
+持有一份衍生品并 short $\Delta_t=\partial_S V(S_t,t)$ shares. 连续 self-financing 调仓由现金账户融资, 因而组合 gain 为 $d\Pi_t=dV_t-\Delta_t dS_t$:
+\[
+\begin{aligned}
+\Pi_t&=V_t-\Delta_t S_t,\\
+d\Pi_t&=dV_t-\Delta_t dS_t\\
+&=\left(\partial_t V+\mu S_t\partial_S V+\tfrac12\sigma^2S_t^2\partial_{SS} V\right)dt-\Delta_t\mu S_tdt\\
+&\quad+\sigma S_t(\partial_S V-\Delta_t)dW_t\\
+&=\left(\partial_t V+\tfrac12\sigma^2S_t^2\partial_{SS} V\right)dt.
+\end{aligned}
+\]
+取 $\Delta_t=\partial_S V$ 后, 随机项与物理 drift 均消去, 组合局部无风险. 无套利要求 $d\Pi_t=r\Pi_tdt=r(V_t-S_t\partial_S V)dt$; 比较 drift 得
+\[
+\begin{aligned}
+\partial_t V+\tfrac12\sigma^2S^2\partial_{SS} V&=r(V-S\partial_S V)\\
+&\Longrightarrow\boxed{\begin{gathered}\partial_t V+\tfrac12\sigma^2S^2\partial_{SS} V\\+rS\partial_S V-rV=0\end{gathered}}.
+\end{aligned}
+\]
+有连续股息率 $q_d$ 时, 风险中性下 $dS=(r-q_d)Sdt+\sigma SdW^{\mathbb Q}$, PDE 中的 $rS\partial_S V$ 改为 $(r-q_d)S\partial_S V$, 折现项仍为 $-rV$.
+
+\subsubsection*{连续 Delta 对冲复制与无套利定价}
+\paragraph{复制策略与盈亏.} 无分红 BSM 下, 持有 $\Delta_t=\partial_S V(S_t,t)$ shares, 并在 bond/cash account 中持有 $B_t=V_t-\Delta_tS_t$, 可复制期权价值:
+\[
+\Pi_t=\Delta_tS_t+B_t=V_t,\qquad dB_t=rB_tdt,\qquad \Pi_T=H(S_T).
+\]
+若市场报价为 $C_t^{\rm mkt}$, 对冲至到期的 net P\&L 为
+\[
+\mathrm{P\&L}_T=
+\begin{cases}
+(C_t^{\rm mkt}-V_t)e^{r(T-t)},&C_t^{\rm mkt}>V_t,\\
+(V_t-C_t^{\rm mkt})e^{r(T-t)},&C_t^{\rm mkt}<V_t.
+\end{cases}
+\]
+若报价高于 $V_t$, short option 并买入复制组合; 若低于 $V_t$, 买入 option 并 short 复制组合. 理想条件下复制误差为零; 离散调仓、跳跃、模型误差和成本会产生 hedge error.
+\paragraph{无套利价格与风险中性表示.} 期权与复制组合在所有状态下有相同的到期 payoff $H(S_T)$, 故无套利要求 $C_t^{\rm mkt}=V_t$. 价格差只有在无摩擦且可连续对冲的假设下才构成 arbitrage; 唯一价格也可写为
+\[
+V_t=e^{-r(T-t)}\mathbb E^{\mathbb Q}[H(S_T)\mid\mathcal F_t].
+\]
+
+\subsubsection*{Feynman--Kac 定理与风险中性定价}
+Feynman--Kac 定理把 PDE 解表示为风险中性测度下的 discounted conditional expectation.
+\paragraph{定价表示.} 若 $dX=\beta du+\gamma dW^{\mathbb Q}$ 且 $r(u)$ 为确定函数,
+\[
+V(t,x)=E^{\mathbb Q}\!\left[e^{-\int_t^Tr(u)du}f(X_T)\mid X_t=x\right]
+\]
+则 $V$ 满足
+\[
+\begin{aligned}
+\partial_t V+\beta\partial_x V+\tfrac12\gamma^2\partial_{xx} V-rV&=0,\\
+V(T,x)&=f(x).
+\end{aligned}
+\]
+一般是 discounted value 而非 $V$ 本身为 martingale. 对 BSM, 代入 $\beta=(r-q_d)S$, $\gamma=\sigma S$.
+
+\subsubsection*{欧式期权闭式公式与推导}
+The closed-form Black--Scholes formula gives European call and put prices under constant parameters.
+\paragraph{闭式公式.} 令 $\tau=T-t$, $N$ 为 standard normal cumulative distribution function (CDF):
+\[
+d_1=\frac{\ln(S/K)+(r-q_d+\tfrac12\sigma^2)\tau}{\sigma\sqrt\tau},\quad d_2=d_1-\sigma\sqrt\tau,
+\]
+\[
+\begin{aligned}
+C&=Se^{-q_d\tau}N(d_1)-Ke^{-r\tau}N(d_2),\\
+P&=Ke^{-r\tau}N(-d_2)-Se^{-q_d\tau}N(-d_1).
+\end{aligned}
+\]
+\paragraph{看涨期权的风险中性推导.} 当前 spot 为 $S$ 时, 在 $\mathbb Q$ 下令 $S_T=S\exp((r-q_d-\sigma^2/2)\tau+\sigma\sqrt\tau Z)$, $Z\sim N(0,1)$. 因 $S_T>K$ 等价于 $Z>-d_2$, 记 $a=\sigma\sqrt\tau$, 则
+\[
+\begin{aligned}
+\mathbb Q(Z>-d_2)&=N(d_2),\\
+\mathbb E^{\mathbb Q}[e^{aZ-a^2/2}\mathbf1_{\{Z>-d_2\}}]&=N(d_2+a)=N(d_1).
+\end{aligned}
+\]
+将 payoff 拆成股票项与 strike 项并取条件期望,
+\[
+\begin{aligned}
+C&=e^{-r\tau}\mathbb E^{\mathbb Q}[(S_T-K)^+\mid S_t=S]\\
+&=Se^{-q_d\tau}N(d_1)-Ke^{-r\tau}N(d_2).
+\end{aligned}
+\]
+put 公式由 put--call parity 得到.
+
+\subsubsection*{Greeks 的定义与敏感度}
+Greeks are local derivatives of option value $V(S,t;\sigma,r)$ that measure sensitivity to market inputs:
+\[
+\begin{aligned}
+\Delta=\partial_S V,\qquad \Gamma=\partial_{SS} V,\\
+\Theta=\partial_t V,\qquad \mathrm{Vega}=\partial_\sigma V,\\
+\rho=\partial_r V.
+\end{aligned}
+\]
+Delta is first-order sensitivity to the underlying price and is the shares-per-claim hedge ratio in BSM; Gamma measures how Delta changes as the underlying moves; Vega measures sensitivity to volatility; Theta measures calendar-time change. Here $\Theta=\partial_t V$; a quote per day of remaining maturity uses $\partial V/\partial\tau=-\partial_t V$, so state the convention.
+
+\subsubsection*{隐含波动率、微笑与模型局限}
+Implied volatility is the volatility input that makes the Black--Scholes value match a market price; it is a quote convention, not a direct volatility observation.
+\paragraph{校准与微笑.} Implied volatility 满足 $V_{BS}(\sigma_{imp})=V_{mkt}$; bisection 较稳健, Newton 使用 Vega, 但 Vega 较小时可能失效. 固定到期日 $T$ 下, $\sigma_{imp}(K,T)$ 随 strike $K$ 或 moneyness 的曲线称为 volatility smile/skew; smile 表示两翼波动率较高, skew 表示分布不对称. 常数波动率 BSM 预测不同 strike 上的波动率相同.
+
+\subsection{Markowitz Mean--Variance Analysis and Efficient Frontier}
+\subsubsection*{简单收益与对数收益}
+The simple return measures a period's wealth change, while log returns add across time:
+\[
+R_t=\frac{P_t}{P_{t-1}}-1,\qquad r_t=\log\frac{P_t}{P_{t-1}}.
+\]
+\subsubsection*{Markowitz 均值方差优化}
+Markowitz mean--variance analysis chooses portfolio weights by comparing expected return and variance under a covariance model.
+\paragraph{组合矩与约束优化.} 在 $\mathbf1^Tw=1$ 下,
+\[
+\begin{aligned}
+\mu_p&=w^T\mu,&\sigma_p^2&=w^T\Sigma w,\\
+\min_w\;&w^T\Sigma w\quad\text{s.t. }\mathbf1^Tw=1,\ w^T\mu=\mu_0.
+\end{aligned}
+\]
+组合方差由协方差矩阵决定, 分散化收益来自资产间协方差, 而非单独方差的加权平均.
+
+\subsubsection*{经典风险平价与风险贡献}
+Classical Risk Parity allocates long-only weights so each asset contributes equally to portfolio volatility; it directly balances risk contributions, unlike the clustering-based recursive allocation in HRP.
+\paragraph{边际与总风险贡献.} 设 $\Sigma=\Sigma^\mathsf{T}\succeq0$, $\mathbf1^Tw=1$, 且 $\sigma_p(w)=\sqrt{w^\mathsf{T}\Sigma w}>0$. 对组合波动率求偏导得到资产 $i$ 的边际风险贡献 (marginal risk contribution, MRC); 权重乘以 MRC 即总风险贡献 (total risk contribution, TRC):
+\[
+\begin{aligned}
+\operatorname{MRC}_i&=\frac{\partial\sigma_p}{\partial w_i}
+=\frac{1}{2\sigma_p}\frac{\partial(w^\mathsf{T}\Sigma w)}{\partial w_i}
+=\frac{(\Sigma w)_i}{\sigma_p},\\
+\operatorname{TRC}_i&=w_i\operatorname{MRC}_i
+=\frac{w_i(\Sigma w)_i}{\sigma_p},\\
+\sum_{i=1}^n\operatorname{TRC}_i&=\frac{w^\mathsf{T}\Sigma w}{\sigma_p}=\sigma_p.
+\end{aligned}
+\]
+Risk parity imposes $\operatorname{TRC}_i=\sigma_p/n$ for every asset.
+\paragraph{两两差平方优化.} 在线性预算与 long-only 约束下, 最小化各资产 TRC 的两两差平方:
+\[
+\begin{aligned}
+w^*=\arg\min_w\;&\sum_{i=1}^n\sum_{j=1}^n
+\left(\operatorname{TRC}_i(w)-\operatorname{TRC}_j(w)\right)^2\\
+\text{s.t. }&\mathbf1^\mathsf{T}w=1,\quad 0\le w_i\le1\quad(i=1,\ldots,n).
+\end{aligned}
+\]
+目标对 TRC 向量是二次的, 但代入 $\operatorname{TRC}_i(w)$ 后因含 $\sigma_p(w)$ 分母, 通常成为依赖 $\Sigma$ 的非线性权重优化, 并非标准 quadratic program; 需保持 $\sigma_p(w)>0$.
+
+\subsubsection*{全局最小方差组合闭式解与两资产推导}
+Global minimum-variance portfolio (GMVP) 是满足 fully invested 约束、且不指定目标收益时方差最小的组合.
+\paragraph{一般闭式解.} 当 $\Sigma$ positive definite 且权重无其他约束时,
+\[
+w_{GMVP}=\frac{\Sigma^{-1}\mathbf1}{\mathbf1^T\Sigma^{-1}\mathbf1},\quad
+\sigma^2_{GMVP}=\frac{1}{\mathbf1^T\Sigma^{-1}\mathbf1}.
+\]
+
+\subsubsection*{有效前沿}
+Minimum-variance frontier 给出每个目标收益下可达到的最小方差. 当权重无其他约束、$\Sigma$ positive definite 且 $\mathcal D>0$ 时, 令
+\[
+\begin{aligned}
+A&=\mathbf1^T\Sigma^{-1}\mathbf1,\quad B=\mathbf1^T\Sigma^{-1}\mu,\\
+C&=\mu^T\Sigma^{-1}\mu,\quad \mathcal D=AC-B^2,\\
+\sigma_{\min}^2(\mu_0)&=\frac{A\mu_0^2-2B\mu_0+C}{\mathcal D},\\
+\mu_{GMVP}&=B/A.
+\end{aligned}
+\]
+有效前沿是上支 $\mu_0\ge\mu_{GMVP}$; 下支被同方差但收益更高的组合支配. 在 $(\sigma^2,\mu)$ 坐标下, 前沿为抛物线.
+\paragraph{两资产推导.} 令 $w_2=1-w_1$, 并记
+\[
+D=\sigma_1^2+\sigma_2^2-2\sigma_{12}.
+\]
+组合方差关于 $w_1$ 的目标函数为
+\[
+J(w_1)=w_1^2\sigma_1^2+(1-w_1)^2\sigma_2^2+2w_1(1-w_1)\sigma_{12}.
+\]
+一阶条件 $J'(w_1)=2w_1D-2(\sigma_2^2-\sigma_{12})=0$ 给出
+\[
+w_1=\frac{\sigma_2^2-\sigma_{12}}{D},\quad w_2=\frac{\sigma_1^2-\sigma_{12}}{D},\quad
+\sigma^2_{GMVP}=\frac{\sigma_1^2\sigma_2^2-\sigma_{12}^2}{D}.
+\]
+且 $J''(w_1)=2D$. 有效协方差矩阵保证 $D\ge0$; $D>0$ 时该解是唯一 unconstrained global minimum, $D=0$ 时方差恒定且最优权重不唯一. Long-only、turnover 或 box constraints 下需解 constrained quadratic program, 两资产时也可检查可行区间端点.
+
+\subsubsection*{配置线、切点组合与资本市场线}
+Capital allocation line (CAL) 是 risk-free asset 与某个 risky portfolio 的组合线; Sharpe ratio 最大的 risky portfolio 为切点组合. 在 Capital Asset Pricing Model 的均衡条件下, 市场组合成为切点组合, CAL 即 capital market line (CML).
+\paragraph{配置线推导.} 设 $y$ 投入 risky portfolio $P$, 其余 $1-y$ 投入 risk-free asset, 则
+\[
+E[R_c]=r_f+y(E[R_P]-r_f),\quad\sigma_c=|y|\sigma_P.
+\]
+令 $P$ 最大化 Sharpe ratio $(E[R_P]-r_f)/\sigma_P$ 得到切点组合. 只有在 homogeneous beliefs、mean--variance investors、可自由借贷、无摩擦和市场出清等假设下, 切点组合才是市场组合 $M$, 此时 CAL 成为 CML:
+\[
+E[R_p]=r_f+\frac{E[R_m]-r_f}{\sigma_m}\sigma_p.
+\]
+市场风险溢价为正时, CML 的上支有效. 样本估计误差会使最优权重不稳定.
+
+\subsection{Capital Asset Pricing Model}
+\subsubsection*{模型假设与定价关系}
+The Capital Asset Pricing Model (CAPM) states that an asset's expected excess return is proportional to its systematic market exposure. Its ideal assumptions are a representative mean--variance investor (or equivalent preferences), homogeneous expectations, frictionless markets with unrestricted borrowing/lending, market equilibrium/clearing, and diversifiable idiosyncratic risk.
+
+\subsubsection*{Beta 与 CAPM 定价方程}
+Beta measures an asset's covariance with the market relative to market variance; it is systematic sensitivity, not volatility or causality.
+\paragraph{定义与定价方程.}
+\[
+E[R_i]-r_f=\beta_i(E[R_m]-r_f),\qquad
+\beta_i=\frac{\operatorname{Cov}(R_i,R_m)}{\operatorname{Var}(R_m)}.
+\]
+Idiosyncratic risk is diversifiable in the ideal model.
+
+\subsubsection*{系统性风险与特有风险}
+Systematic risk co-moves with common market factors and cannot be diversified away; idiosyncratic residual risk is diversifiable in a broad portfolio.
+
+\subsubsection*{证券市场线}
+The Security Market Line (SML) is the CAPM line relating expected return to beta for every asset or portfolio: its axes are $(\beta,E[R])$, intercept $r_f$, slope the market risk premium, and $\beta_M=1$. Below the SML means negative CAPM alpha.
+
+\subsubsection*{CAPM 与 CML 的区别}
+CAPM/SML prices systematic beta for all assets, whereas the CML uses total volatility $\sigma$ and describes only efficient combinations of $r_f$ and the market portfolio; below CML means inefficiency at total risk.
+\paragraph{估计注意事项.} Estimate beta by time-series regression; benchmark, window and frequency matter.
+
+\subsection{Multi-Factor Models}
+\subsubsection*{多因子模型与回归结构}
+A multi-factor model explains an asset's excess return through several systematic factors, an intercept, and an idiosyncratic residual.
+\paragraph{回归结构与方差分解.}
+\[
+R_i-r_f=\alpha_i+\boldsymbol\beta_i^T\boldsymbol f+\epsilon_i,qquad
+\operatorname{Var}(R_i-r_f)=\boldsymbol\beta_i^T\Sigma_f\boldsymbol\beta_i+\operatorname{Var}(\epsilon_i)
+\]
+when $\operatorname{Cov}(\boldsymbol f,\epsilon_i)=\mathbf 0$. The first equation is a statistical decomposition.
+
+\subsubsection*{因子暴露与风险溢价}
+Factor exposure is the sensitivity vector $\boldsymbol\beta_i$ to factor returns. In a pricing relation, $\boldsymbol\lambda$ is the vector of factor risk premia; deriving this relation requires additional no-arbitrage or equilibrium assumptions:
+\[
+E[R_i-r_f]=\boldsymbol\beta_i^T\boldsymbol\lambda.
+\]
+\subsubsection*{套利定价理论与 CAPM 的区别}
+Arbitrage Pricing Theory (APT) is a no-arbitrage multi-factor pricing framework; CAPM is the one-factor market special case, and APT does not imply market efficiency or the CML.
+\paragraph{估计与风险约束.} Estimate exposures by regression, inspect stability, multicollinearity and residual dependence, and optimize with risk/turnover/cost constraints. Factor exposure is not a causal effect.
+
+\subsection{Fama--French Three-Factor Model}
+\subsubsection*{Fama--French 三因子模型}
+The Fama--French three-factor model explains excess returns using the market, size, and value factors as an empirical extension of CAPM.
+
+\subsubsection*{三因子名称与排序组合}
+The factors are market excess return (MKT), Small Minus Big (SMB), and High Minus Low (HML) book-to-market return. Sort securities by market capitalization into Small (S) and Big (B), and by book-to-market ratio $B/M=\text{book equity}/\text{market equity}$ into Low (L), Neutral (N), and High (H); intersect the sorts to form six value-weighted portfolios. Let $R_{SL},R_{SN},R_{SH},R_{BL},R_{BN},R_{BH}$ be their value-weighted period returns, and let $R_M$ and $r_f$ be the market-portfolio return and risk-free rate. The long-short factor returns are
+\[
+\begin{aligned}
+\mathrm{MKT}_t&=R_{M,t}-r_{f,t},\\
+\mathrm{SMB}_t&=\frac{R_{SL,t}+R_{SN,t}+R_{SH,t}}{3}
+ -\frac{R_{BL,t}+R_{BN,t}+R_{BH,t}}{3},\\
+\mathrm{HML}_t&=\frac{R_{SH,t}+R_{BH,t}}{2}
+ -\frac{R_{SL,t}+R_{BL,t}}{2}.
+\end{aligned}
+\]
+Here SMB is the average Small return minus the average Big return; HML is the average High book-to-market (value) return minus the average Low (growth) return. Estimate exposures with the time-series regression
+\[
+R_{i,t}-r_{f,t}=\alpha_i+\beta_{M,i}\mathrm{MKT}_t+\beta_{S,i}\mathrm{SMB}_t+\beta_{H,i}\mathrm{HML}_t+\epsilon_{i,t}.
+\]
+\subsubsection*{回归中的 Alpha 与 Beta}
+In the factor regression, alpha is the mean residual after controlling exposures, while each beta is sensitivity to its factor.
+\paragraph{统计推断与交易条件.} Report standard errors; account for heteroskedasticity, autocorrelation, multiple testing, factor mining, liquidity and costs. This is an empirical model, not a CAPM theorem; gross alpha can vanish net of costs.
+
+\subsection{Statistical Arbitrage and Pairs Trading}
+\subsubsection*{有效市场假说}
+The efficient market hypothesis (EMH) says prices rapidly incorporate the information available to market participants, so no rule using that information should systematically earn positive risk-adjusted abnormal returns after costs. It does not imply constant prices or rule out profits on individual trades.
+\paragraph{三种信息形式与分析边界.}
+\begin{itemize}
+\item \textbf{Weak form:} prices reflect historical prices and trading volume; technical analysis using only this history should not consistently outperform. This form alone does not rule out using public fundamentals.
+\item \textbf{Semi-strong form:} prices reflect all public information, including financial statements and news; technical and public-information-based fundamental analysis should not consistently produce risk-adjusted excess returns.
+\item \textbf{Strong form:} prices reflect public and private information; even insider information should not yield systematic abnormal returns. This is the strongest and most restrictive form.
+\end{itemize}
+
+\subsubsection*{套利与统计套利}
+Classical arbitrage 的初始净投入为零, 且到期 payoff 在所有状态下非负, 并有正概率严格为正, 因而无亏损风险而有获利机会. Statistical arbitrage 利用估计关系和可执行信号交易暂时性相对错价, 仍承担模型与执行风险, 不等于无风险套利.
+
+\subsubsection*{协整定义}
+Cointegration means that two nonstationary series, each integrated of order one ($I(1)$), have a nonzero linear combination integrated of order zero ($I(0)$, stationary) that represents a long-run spread.
+\paragraph{定义与标准化.} If each component of $X_t$ is $I(1)$ and $z_t=\boldsymbol\beta^TX_t$ is $I(0)$ for nonzero $\beta$, then $X$ is cointegrated; $z$ is the stationary long-run spread. Two-series normalization: $z_t=X_t-\alpha-\beta Y_t$. Cointegration is stronger than correlation.
+
+\subsubsection*{Engle--Granger 两步检验}
+对两个候选 $I(1)$ 序列, Engle--Granger test 通过估计长期关系并检验残差是否平稳来判断协整.
+\paragraph{检验步骤.} 
+\begin{enumerate}
+\item 对 level 回归 $X_t=\alpha+\beta Y_t+u_t$, 得到长期关系和残差 $\hat u_t$.
+\item 对 $\hat u_t$ 做 unit-root test. $H_0$ 为无协整; 若拒绝 $H_0$, 则支持残差为 $I(0)$、两序列协整. 使用 Engle--Granger/MacKinnon 非标准临界值, 不能直接套普通 ADF 临界值.
+\end{enumerate}
+
+\subsubsection*{Johansen 检验与协整秩}
+Johansen test 在多变量 vector error-correction model (VECM) 中检验协整秩. 将 level VAR 改写为
+\[
+\begin{aligned}
+\Delta X_t&=c+\Pi X_{t-1}+\sum_{i=1}^{p-1}\Gamma_i\Delta X_{t-i}+\epsilon_t,\\
+\Pi&=\alpha\beta^T,\quad \alpha,\beta\in\mathbb R^{n\times r},\\
+&\Pi\in\mathbb R^{n\times n},\quad r=\operatorname{rank}(\Pi).
+\end{aligned}
+\]
+\[
+LR_{tr}=-T\sum_{i=r_0+1}^n\ln(1-\hat\lambda_i),\quad LR_{max}=-T\ln(1-\hat\lambda_{r_0+1}).
+\]
+其中 $\Pi=\alpha\beta^T$ 汇总长期均衡关系, $\operatorname{rank}(\Pi)=r$ 是协整秩; $\beta$ 给出协整向量, $\alpha$ 描述偏离均衡后各变量的调整速度. Trace statistic 检验 $r\le r_0$ 对 $r>r_0$; max-root statistic 检验 $r=r_0$ 对 $r=r_0+1$, 均从 $r_0=0$ 依次检验. 统计量中的 $\hat\lambda_i$ 为样本特征根, $T$ 为样本量.
+\paragraph{秩的解释.} 对 $n$ 个均为 $I(1)$ 的变量,
+\begin{itemize}
+\item $r=0$: 无平稳长期关系, 对一阶差分建立 VAR.
+\item $0<r<n$: 有 $r$ 个平稳均衡误差和 $n-r$ 个 common trends, 保留误差修正项建立 VECM.
+\item $r=n$: 与所有 level 均为 $I(1)$ 的前提不相容. 两变量时只可能 $r=0$ 或 $r=1$.
+\end{itemize}
+
+\subsubsection*{增广 Dickey--Fuller 单位根检验}
+Augmented Dickey--Fuller (ADF) test 在自回归方程中检验单位根. 加入差分滞后项以吸收高阶自相关:
+\paragraph{回归式与假设.} $SE(\hat\gamma)$ 表示 $\hat\gamma$ 的 standard error:
+\[
+\begin{aligned}
+\Delta y_t&=\mu+\beta t+\gamma y_{t-1}+\sum_{i=1}^k\delta_i\Delta y_{t-i}+\epsilon_t,\\
+H_0&:\gamma=0,\quad H_1:\gamma<0,\quad\tau=\frac{\hat\gamma}{SE(\hat\gamma)}.
+\end{aligned}
+\]
+由 AR(1) 式 $y_t=\rho y_{t-1}+\epsilon_t$ 得 $\Delta y_t=(\rho-1)y_{t-1}+\epsilon_t$, 故 $\gamma=\rho-1$. $H_0$ 为单位根, $H_1$ 为平稳的左尾单侧检验; 统计量 $\tau$ 与 Dickey--Fuller/MacKinnon 临界值比较, 不是 Student-$t$ 分布. 回归中按序列特征选择无常数项、常数项或常数加趋势, 并选择足够滞后阶数.
+
+\subsubsection*{双序列平稳性与模型选择流程}
+依次检查 level、差分序列和平稳长期关系:
+\begin{enumerate}
+\item 分别检验两个 level. 若均为 $I(0)$, 直接拟合平稳 level VAR, 并检查 companion matrix 特征值模小于 $1$.
+\item 若 level 非平稳, 检验一阶差分是否均为 $I(0)$, 确认原序列为 $I(1)$.
+\item 对 level 做协整检验. 若存在协整, 拟合保留 $\Pi X_{t-1}$ 的 VECM; 若未拒绝无协整假设, 对平稳差分拟合 VAR. 未拒绝不等于证明无协整.
+\end{enumerate}
+
+\subsubsection*{协整价差与交易信号}
+平稳协整残差会围绕长期均值波动, 极端偏离可形成 relative-value signal, 但这只是统计倾向而非无风险套利.
+\paragraph{价差与方向.} 只用 training data 估计 $\hat\alpha,\hat\beta$, 定义 $\hat z_t=X_t-\hat\alpha-\hat\beta Y_t$ 和标准分数 $s_t=(\hat z_t-\hat\mu_t)/\hat\sigma_t$. $s_t$ 高时 short rich spread (若 $\hat\beta>0$, short $X$, long $\hat\beta Y$); $s_t$ 低时反向. 接近均值时平仓, 并设置 stop-loss 和最长持有时间. 若 $\hat\beta<0$, 按 spread 定义判断两腿方向; 仓位还需满足 dollar、volatility、factor、leverage 和 margin 限制.
+
+\subsubsection*{策略设计与参数验证}
+设计时确定标的池、deterministic terms、hedge ratio、重估窗口、进出场阈值、stop-loss、持有期、仓位和风险限额. 若 $z_t=\rho z_{t-1}+u_t$, $0<\rho<1$, 均值回归 half-life 为
+\[
+\tau_{1/2}=\frac{\log(1/2)}{\log\rho};\qquad\rho=1+\kappa\text{ if }\Delta z_t=\kappa z_{t-1}+u_t.
+\]
+按时间顺序划分 train/validation, 并用 rolling walk-forward 做 out-of-sample (OOS) 验证. 比较扣除成本后的收益、half-life、drawdown、turnover、tail risk、capacity 和参数稳定性, 不只优化 in-sample Sharpe 或最小协整 $p$-value.
+
+\subsection{Limited Order Book}
+\subsubsection*{限价订单簿结构与流动性}
+A limit order book (LOB) stores outstanding bids and asks by price; the venue's matching engine determines execution and queue order.
+\paragraph{盘口快照与流动性.} 在决策时点读取各价位的 bid/ask 价格和挂单量. Best bid $b_1$ 是最高买价, best ask $a_1$ 是最低卖价; midquote $m=(a_1+b_1)/2$, quoted spread $a_1-b_1$, 各档 depth 和 queue position 描述即时流动性. Price--time priority 通常先按价格、再按到达时间排序; 可见挂单仍可能撤销或部分成交, 不等于保证可成交的流动性.
+
+\subsubsection*{限价单与市价单}
+A limit order sets a maximum buy price or minimum sell price and may remain unfilled; a market order seeks immediate execution by consuming opposite-side liquidity at available prices.
+\paragraph{下单与成交流程.} 
+\begin{enumerate}
+\item 根据决策时可见盘口确定方向、数量和可接受价格, 记录 midquote、spread、depth 与时间戳.
+\item Limit order 进入对应价位队列并按撮合优先级等待; 若价格可立即成交, 先消耗对手盘, 未成交部分再排队或撤单. Market order 按最优对手价逐档成交, 直到数量完成或盘口耗尽.
+\item 按实际 fills 记录成交时间、价格和数量; 分开处理部分成交、未成交余量、撤单和下一次提交, 不用信号时的收盘价假定成交.
+\end{enumerate}
+
+\subsubsection*{微观结构执行风险}
+Execution risk comes from adverse selection, market impact, latency, inventory exposure, and uncertain hidden, cancelled, or partially filled orders.
+\paragraph{成交成本计算.} 令 $d=1$ 表示主动买入, $d=-1$ 表示主动卖出; 决策时 midquote 为 $m_0$, 成交价为 $P_j$, signed fill quantity 为 $q_j$ (买为正, 卖为负). Effective spread (ES) 和 implementation shortfall (IS) 可写为
+\[
+\begin{aligned}
+ES&=2d(P_{fill}-m_0),\\
+IS&=\sum_jq_j(P_j-P_0)+\text{fees}+\text{opportunity cost}.
+\end{aligned}
+\]
+其中 $P_0$ 是决策基准价; fill probability、slippage 和未成交机会成本也应报告. 回测须按真实 order type、queue、matching、cancellation、partial fill 和 latency 逐步模拟.
+
+\subsubsection*{实盘执行与风险}
+A live strategy must map research assumptions to point-in-time data, venue constraints, actual fills, and ongoing monitoring.
+\paragraph{从回测到实盘.}
+\begin{enumerate}
+\item 先处理 dividends、splits、futures rolls、delistings 和时间戳, 排除 look-ahead、survivorship 与缺失数据偏差.
+\item 下单前检查 spread、capacity、short-sale/borrow、financing、margin、leverage 和持仓集中度; 配对交易需协调两腿.
+\item 回测和实盘均计入 commission、impact、slippage、latency、partial fill 和 legging risk, 并压力测试跳空与强平.
+\item 持续监测 residual stationarity、hedge ratio、成交质量和成本; 结构变化后暂停交易并重新估计.
+\end{enumerate}
+
+\subsubsection*{订单流指标与执行基准}
+Order-flow measures summarize aggressor-side activity; time-weighted and volume-weighted benchmarks compare execution with elapsed time or market volume.
+\begin{itemize}
+\item \textbf{Order imbalance (OI):} 令 $B,A$ 为当时 bid/ask 可见挂单量, $OI=(B-A)/(B+A)$; 正值表示买方深度较大, 只能用决策时已知盘口.
+\item \textbf{Roll spread:} 若相邻价格变化负相关, 用 $2\sqrt{-\operatorname{Cov}(\Delta P_t,\Delta P_{t-1})}$ 估计 bid--ask bounce 所隐含的 spread.
+\item \textbf{Volume-Synchronized Probability of Informed Trading (VPIN):} 先把成交量切成每桶总量为 $V$ 的 volume buckets, 再按 Lee--Ready 的报价/中间价规则估计每桶 buy/sell volume; $n$ 桶的 VPIN 估计为 $\frac1{nV}\sum_{k=1}^n|V_k^B-V_k^S|$.
+\item \textbf{Time-Weighted Average Price (TWAP):} 将总量 $Q$ 按 $n$ 个时间区间切成约 $Q/n$ 逐步执行, benchmark 为 $\mathrm{TWAP}=\frac1n\sum_{k=1}^nP_k$.
+\item \textbf{Volume-Weighted Average Price (VWAP):} 以预计 volume curve 分配各时段数量, benchmark 为 $\sum_kP_kV_k/\sum_kV_k$; 实际调度还须计入 spread、impact、delay 和 opportunity cost.
+\end{itemize}
+
+\subsection{Exchange-Traded Fund Tricks}
+\subsubsection*{上市 ETF 与合成投资篮子}
+An exchange-traded fund (ETF) is a listed fund that tracks a benchmark; the synthetic ETF trick constructs a total-return series for a dynamic basket or futures spread and is not itself a listed fund.
+
+\subsubsection*{合成 ETF 的净资产价值与持仓递推}
+The synthetic ETF trick represents a dynamically weighted basket of $I$ instruments as a total-return net asset value (NAV) series $K_t$ for one dollar invested.
+\paragraph{输入记号与逐 bar 计算.} $o_{i,t},p_{i,t}$ 是 instrument $i$ 在 bar $t$ 的 raw open/close; $\phi_{i,t}$ 是每点美元价值, 包含 foreign exchange (FX) conversion; $v_{i,t}$ 是成交量; $d_{i,t}$ 是每点 carry/dividend/coupon/funding; $\omega_{i,t}$ 是 rebalance bar 集合 $B$ 上已知的 signed target weight. 权重、换月、carry 和成本均进入收益账本, 避免把 raw spread 跨零或权重变化误当作投资收益. 从 $K_0=1$ 开始, 按以下顺序更新:
+\begin{enumerate}
+\item 在 $t\in B$ 时, 用当前 NAV 按目标权重于下一根 bar 的 open 建仓; 其他时点延续旧持仓. 除以绝对权重和将 gross exposure 归一化:
+\[
+h_{i,t}=\begin{cases}
+\displaystyle\frac{\omega_{i,t}K_t}{o_{i,t+1}\phi_{i,t}\sum_j|\omega_{j,t}|},&t\in B,\\ h_{i,t-1},&t\notin B,
+\end{cases}
+\]
+\item 若上一期刚 rebalance, 当期价格变动从新合约 open 计到 close; 否则从上期 close 计到本期 close:
+\[
+\delta_{i,t}=\begin{cases}p_{i,t}-o_{i,t},&(t-1)\in B,\\p_{i,t}-p_{i,t-1},&\text{otherwise.}\end{cases}
+\]
+\item 将各持仓的价格变动和 carry 计入前一期 NAV, 并将收益复投:
+\[
+K_t=K_{t-1}+\sum_i h_{i,t-1}\phi_{i,t}(\delta_{i,t}+d_{i,t}).
+\]
+\end{enumerate}
+\paragraph{成本与容量.} 令 $\tau_i$ 为每交易一美元的成本. Rebalance cost 单独作为负现金流, 不混入 mark-to-market:
+\[
+c_t=\sum_i(|h_{i,t-1}|p_{i,t}+|h_{i,t}|o_{i,t+1})\phi_{i,t}\tau_i,\quad t\in B.
+\]
+另记一单位 basket 的 bid--ask 成本 $\widetilde c_t=\sum_i|h_{i,t-1}|p_{i,t}\phi_{i,t}\tau_i$; 按最不流动成分估计容量 $v_t=\min_i\{v_{i,t}/|h_{i,t-1}|\}$. 非线性 impact、spread、异步 bar、latency 和 funding 仍会限制可实现 NAV.
+
+\subsubsection*{特征与标签构造}
+Features use only information available at decision time; labels summarize future outcome windows as targets, never as features. Split samples chronologically and purge training labels whose outcome windows overlap validation/test periods to prevent leakage.
+
+\subsection{Triple-Barrier Methods}
+\subsubsection*{三重障碍设置与事件标签}
+The triple-barrier method labels an event by the first touch of an upper profit-taking barrier, a lower stop-loss barrier, or a vertical time barrier.
+\paragraph{事件到标签的流程.} $t_{i,0}$ 为事件起点, $trgt_i$ 为当时可估计的目标波动/收益, $ptSl=(pt,sl)$ 为非负阈值倍数:
+\begin{enumerate}
+\item 以起点价格为基准, 设置上界 $+pt\,trgt_i$, 下界 $-sl\,trgt_i$, 并令垂直到期时间 $t_{i,1}=t_{i,0}+h$.
+\item 沿 $[t_{i,0},t_{i,1}]$ 的未来路径寻找首次触碰时间
+\[
+t_i^*=\min\{t:\text{upper/lower/vertical barrier is reached}\}\le t_{i,1}
+\]
+并记录持续时间和 side-adjusted return $r_i$.
+\item 首触上界记 $y_i=+1$, 首触下界记 $y_i=-1$, 首触垂直界通常按 $\operatorname{sign}(r_i)$ 标记, 也可按任务定义为 $0$.
+\end{enumerate}
+标签依赖路径而非终点. `ptSl[0]=0` 禁用上界, `ptSl[1]=0` 禁用下界, 缺失 $t_1$ 禁用垂直界; `[1,1,1]` 为全屏障, `[0,1,1]` 为到期/止损, `[1,1,0]` 为止盈/止损, `[0,0,1]` 为固定期限. 离散 bar 若同时触碰上下界, 预先规定 tie rule 或使用更细路径.
+
+\subsubsection*{方向信号与 Meta-labeling}
+Meta-labeling uses a primary model's long/short side and a second model to decide whether to take the signal or adjust its size.
+\paragraph{方向与二阶段标签.} 有 primary side 时, 按该方向解释 profit/stop barrier, 并可用首触收益决定 size; 常见 meta-label 为盈利记 $1$, 否则记 $0$. 若模型还需学习方向, 使用对称 barrier 或禁用水平 barrier, 以免标签方向被预设 side 决定.
+
+\subsubsection*{Purging、Embargo 与数据泄漏控制}
+Purging removes training events whose label intervals overlap held-out data; embargo excludes observations just after a held-out interval.
+\paragraph{时间序列验证.} 按时间切分 train/validation/test; 从训练集删除 label 区间与 held-out 区间重叠的事件 (purging), 并在 held-out 区间之后留出 embargo. Barrier 宽度、$trgt$ 和 features 只能使用事件时点已知信息.
+
+\subsection{Fractional Differentiation}
+\subsubsection*{分数阶差分与记忆权衡}
+Fractional differentiation applies a real-order difference operator to seek stationarity while retaining as much long-memory information as possible.
+\paragraph{阶数与二项式权重.} $d=0$ 保留可能非平稳的 level, $d=1$ 对应普通差分并可能丢失有用记忆. 定义 backshift $B$ 满足 $BX_t=X_{t-1}$, $k$ 为滞后阶数:
+\[
+(1-B)^dX_t=\sum_{k=0}^{\infty}w_kX_{t-k},\qquad w_0=1,\quad w_k=-w_{k-1}\frac{d-k+1}{k}.
+\]
+正整数阶权重有限步后归零; 非整数阶权重逐渐衰减, 因而保留更长历史.
+
+\subsubsection*{固定宽度分数阶差分}
+Fixed-width fractional differentiation (FFD) truncates fractional weights at a tolerance and applies the same finite window at every timestamp.
+\paragraph{计算与阶数选择.} $\tau$ 为权重容差. 在 training data 上按以下流程选择 $d^*$:
+\begin{enumerate}
+\item 对每个候选 $d$, 用递推式生成 $w_k$, 在 $|w_k|<\tau$ 后截断, 固定所得权重窗口.
+\item 对每个拥有完整历史窗口的时点 $t$, 计算 $X_t^{(d)}=\sum_{k=0}^{K}w_kX_{t-k}$; 舍弃开头窗口不足的输出.
+\item 用 ADF 等检验筛出平稳的候选, 选择最小 $d^*$, 再检查与原 level 的相关性及 OOS 预测表现.
+\end{enumerate}
+Expanding window 的有效权重长度随时间变化; 若 $0<d^*\ll1$, 直接取 $d=1$ 会过度差分. Deterministic terms、结构变化、多重尝试和窗口边界也会影响检验.
+
+\subsection{Mean Decrease Impurity}
+\subsubsection*{MDI 定义与节点加权计算}
+Mean Decrease Impurity (MDI) is an in-sample feature-importance measure for tree models, based on impurity reduction at training splits.
+\paragraph{单树到随机森林的计算.} 节点 $t$ 按特征 $j$ 分为子节点 $L,R$ 时, $p(t)=n_t/n$ 是到达该节点的 root-sample 比例, $I(\cdot)$ 是 Gini 或 entropy:
+\[
+\begin{aligned}
+\Delta I_{t,j}&=p(t)I(t)-p(L)I(L)-p(R)I(R),\\
+\overline{MDI}_j&=\frac1m\sum_{b=1}^m\sum_{t\in T_b:j(t)=j}\Delta I_{t,j},\\
+MDI_j&=\frac{\overline{MDI}_j}{\sum_k\overline{MDI}_k},\quad\sum_jMDI_j=1.
+\end{aligned}
+\]
+也就是逐个 split 计算加权 impurity decrease, 按特征在每棵 tree 内求和, 再跨 $m$ 棵树平均并归一化. 得到的权重表示该特征对训练树分裂 impurity reduction 的相对贡献.
+
+\subsubsection*{MDI 的解释与偏差}
+MDI measures explanatory importance within fitted trees; it is neither causal nor model-agnostic. 连续/高基数特征容易因候选切点多而偏高; 相关或重复特征会互相替代、分摊甚至 masking importance.
+
+\subsubsection*{置换重要性与单特征重要性}
+Mean Decrease Accuracy (MDA) 置换一列并测量 OOS performance drop; Single Feature Importance (SFI) 单独评估每个特征. MDA 可用于非树模型, 但相关特征可能替代被置换特征; SFI 则会漏掉特征交互.
+
+\subsection{Deflated Sharpe Ratio}
+\subsubsection*{Sharpe 比率与概率 Sharpe 比率}
+The Sharpe ratio (SR) is mean excess return divided by volatility; the Probabilistic Sharpe Ratio (PSR) estimates the probability that the true SR exceeds a benchmark after adjusting for non-normality and track length.
+\paragraph{输入与 PSR 计算.} 对超额收益 $r_t$, $\widehat{SR}=\hat\mu/\hat\sigma$. 给定样本数 $T$、偏度 $\hat\gamma_3$、普通峰度 $\hat\gamma_4$ 和基准 $SR^*$:
+\[
+PSR(SR^*)=\Phi\!\left(\frac{(\widehat{SR}-SR^*)\sqrt{T-1}}
+{\sqrt{1-\hat\gamma_3\widehat{SR}+\tfrac14(\hat\gamma_4-1)\widehat{SR}^{\,2}}}\right).
+\]
+其中 $\Phi$ 为标准正态 CDF. 该概率解释以 independent and identically distributed (IID) returns 为基准; 序列相关或 overlapping returns 会减少有效信息量.
+
+\subsubsection*{Deflated Sharpe 比率 DSR}
+The Deflated Sharpe Ratio (DSR) replaces the PSR's fixed benchmark with the expected maximum SR across strategy or hyperparameter trials, correcting selection bias.
+\paragraph{最大基准与 DSR.} $N$ 为有效独立试验数, $\widehat V_{SR}$ 为试验间 Sharpe 的估计方差, $\gamma_E$ 为 Euler--Mascheroni 常数:
+\[
+\begin{aligned}
+SR^*_{max}&\approx\sqrt{\widehat V_{SR}}(1-\gamma_E)\Phi^{-1}(1-1/N)\\
+&\quad+\sqrt{\widehat V_{SR}}\gamma_E\Phi^{-1}(1-1/(N e)),\\
+DSR&=PSR(SR^*_{max}).
+\end{aligned}
+\]
+计算上先按 $N$ 和 $\widehat V_{SR}$ 求 $SR^*_{max}$, 再代回 PSR 得 DSR. $N$ 越大, 最高观测 SR 越可能由试验选择产生, 因而校正基准越高.
+\subsubsection*{多重检验与试验数}
+Multiple testing raises the selected Sharpe benchmark even when the true SR is zero. $N$ 计策略/参数试验, 不计单条收益观测; 高度相关的试验应折算为较小的 effective $N$.
+
+\subsubsection*{有效样本量与稳健绩效评估}
+Effective sample size $T_{eff}$ estimates the independent information in serially correlated or overlapping returns; it is distinct from trial count $N$. 可用依赖稳健方差或 effective sample-size 方法估计. 报告时同时列出 DSR/PSR、$N$、偏度/峰度、成本、max drawdown、tail loss 和 OOS net performance; $0.95$ 是常见 5\% 参考阈值, 并非保证.
+
+\subsection{Hierarchical Risk Parity (HRP)}
+\subsubsection*{层次风险平价}
+Hierarchical Risk Parity (HRP) clusters assets by return correlation and recursively allocates portfolio weights using covariance risk without inverting the full covariance matrix.
+
+\subsubsection*{相关距离与层次聚类}
+Correlation distance maps pairwise correlation to a nonnegative distance for hierarchical clustering.
+\paragraph{距离与聚类.} 从训练收益矩阵 $X\in\mathbb{R}^{T\times N}$ 估计相关矩阵 $\rho$, 确保其对称、单位对角且缺失值处理一致. 对合法 positive semidefinite (PSD) 相关矩阵定义距离
+\[
+d_{ij}=\sqrt{(1-\rho_{ij})/2}\in[0,1].
+\]
+用 linkage rule 反复合并最近的资产/簇直到成树. 单个 $\rho_{ij}\in[-1,1]$ 不足以保证距离有效; 相关矩阵不满足 PSD 时三角不等式可能失效.
+
+\subsubsection*{准对角化}
+Quasi-diagonalization permutes covariance-matrix rows and columns so assets that are close in the clustering tree become adjacent.
+\paragraph{重排含义.} 按 linkage tree 的叶节点顺序同时重排 $\Sigma$ 的行与列. 这只是 permutation, 不改变坐标基底; 新顺序作为递归二分输入.
+
+\subsubsection*{递归二分与风险分配}
+Recursive bisection splits an ordered cluster into two child clusters and allocates parent capital inversely to child risk.
+\paragraph{簇风险与权重递推.} 按准对角顺序把当前簇 $L$ 对半分为 $L_1,L_2$, 重复下列计算直到叶节点:
+\begin{enumerate}
+\item 在每个子簇 $L_a$ 内按 inverse variance 归一化, $u_i^{(a)}=(1/\Sigma_{ii})/\sum_{k\in L_a}(1/\Sigma_{kk})$, 并计算簇方差 $V_a=(u^{(a)})^T\Sigma_{L_a}u^{(a)}$.
+\item 按簇方差反比分配父簇权重: $\alpha=V_2/(V_1+V_2)$ 给 $L_1$, $1-\alpha$ 给 $L_2$; 将分配乘到父簇已有权重后继续向下递归.
+\item 到达单资产后汇总并归一化所有权重.
+\end{enumerate}
+HRP 不等于 equal-weight 或 plain inverse-volatility; 虽无需整体求逆, 仍受 covariance window、linkage、turnover、限仓和成本影响.
+
+\CheatModuleEnd
+\end{document}

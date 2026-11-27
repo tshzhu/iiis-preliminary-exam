@@ -1,0 +1,39 @@
+# Private prompts, agent instructions, and internal work logs
+/HUMAN.md
+**/HUMAN.md
+/AGENTS.md
+**/AGENTS.md
+/PROGRESS.md
+/PROGRESS.md.lock
+
+# Temporary analysis, OCR, rendering, and review artifacts
+.tmp/
+**/.tmp/
+
+# Original course and exam sources
+/99_shared/
+**/materials/
+*.txt
+*.ipynb
+*.docx
+*.pptx
+*.xlsx
+
+# LaTeX-generated intermediates
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.xdv
+
+# Editor and platform noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~

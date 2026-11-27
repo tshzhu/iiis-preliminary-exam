@@ -1,0 +1,170 @@
+% Package loading
+\usepackage{iftex}
+\ifXeTeX
+\else
+  \errmessage{CheatSheet.tex must be compiled with XeLaTeX}
+\fi
+
+\usepackage[
+  a4paper,
+  left=0.10cm,
+  right=0.10cm,
+  top=0.20cm,
+  bottom=0.20cm,
+  noheadfoot
+]{geometry}
+\usepackage[no-math]{fontspec}
+\usepackage{xeCJK}
+\usepackage{xcolor}
+\usepackage{multicol}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+
+% Font setup
+\providecommand{\CheatTemplateRoot}{}
+\newcommand{\CheatFontPath}{\CheatTemplateRoot fonts/}
+
+\defaultfontfeatures{Ligatures=TeX}
+\defaultfontfeatures[SFCompactText-Regular.ttf]{
+  Path=\CheatFontPath,
+  BoldFont=SFCompactText-Bold.ttf,
+  ItalicFont=SFCompactText-Italic.ttf,
+  BoldItalicFont=SFCompactText-BoldItalic.ttf
+}
+\defaultfontfeatures[PingFangSC-Regular.ttf]{
+  Path=\CheatFontPath,
+  BoldFont=PingFangSC-SemiBold.ttf,
+  ItalicFont=PingFangSC-Regular.ttf
+}
+\defaultfontfeatures[
+  SFCompactText-SemiBold.ttf, SFCompactText-SemiBlack.ttf,
+  PingFangSC-SemiBold.ttf, PingFangSC-SemiBlack.ttf
+]{Path=\CheatFontPath}
+
+\setmainfont{SFCompactText-Regular.ttf}
+\setsansfont{SFCompactText-Regular.ttf}
+\setmonofont{SFCompactText-Regular.ttf}
+
+\setCJKmainfont{PingFangSC-Regular.ttf}
+\setCJKsansfont{PingFangSC-Regular.ttf}
+\setCJKmonofont{PingFangSC-Regular.ttf}
+
+\newfontfamily\CheatLatinSemiBold{SFCompactText-SemiBold.ttf}
+\newfontfamily\CheatLatinSemiBlack{SFCompactText-SemiBlack.ttf}
+\newCJKfontfamily\CheatCJKSemiBold{PingFangSC-SemiBold.ttf}
+\newCJKfontfamily\CheatCJKSemiBlack{PingFangSC-SemiBlack.ttf}
+
+\xeCJKsetup{
+  CJKmath=true,
+  CheckSingle=true,
+  PunctStyle=kaiming
+}
+
+% Math font and size setup
+\DeclareFontShape{OT1}{cmr}{m}{n}{<-> cmr10}{}
+\DeclareFontShape{OML}{cmm}{m}{it}{<-> cmmi10}{}
+\DeclareFontShape{OMS}{cmsy}{m}{n}{<-> cmsy10}{}
+\DeclareFontShape{OMX}{cmex}{m}{n}{<-> cmex10}{}
+
+\newcommand{\CheatInlineMathSize}{5}
+\newcommand{\CheatInlineMathScriptSize}{4.2}
+\newcommand{\CheatInlineMathScriptScriptSize}{3.3}
+\DeclareMathSizes
+  {5} % must be the same as text size
+  {\CheatInlineMathSize}
+  {\CheatInlineMathScriptSize}
+  {\CheatInlineMathScriptScriptSize}
+
+\newcommand{\CheatInlineMathFont}{%
+  \fontsize{\CheatInlineMathSize pt}{6pt}\selectfont
+}
+\everymath\expandafter{\expandafter\CheatInlineMathFont\the\everymath}
+
+\thinmuskip=3mu
+\medmuskip=4mu plus 2mu minus 4mu
+\thickmuskip=5mu plus 5mu
+
+% Page and column setup
+\newlength{\CheatColumnWidth}
+\newlength{\CheatColumnSep}
+\newlength{\CheatTextWidth}
+\setlength{\CheatColumnWidth}{5.07cm}
+\setlength{\CheatColumnSep}{0.2cm}
+\setlength{\CheatTextWidth}{\dimexpr 4\CheatColumnWidth + 3\CheatColumnSep\relax}
+\setlength{\textwidth}{\CheatTextWidth}
+\setlength{\columnsep}{\CheatColumnSep}
+\setlength{\columnseprule}{0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\topskip}{0pt}
+\setlength{\partopsep}{0pt}
+\pagestyle{empty}
+
+% Typography and colors
+\definecolor{CheatAccentBlue}{HTML}{0076BA}
+\definecolor{CheatDividerGray}{HTML}{808080}
+\definecolor{CheatHeadingBlack}{HTML}{000000}
+\definecolor{CheatExamRed}{HTML}{B42318}
+\definecolor{CheatDerivGreen}{HTML}{16794B}
+\definecolor{CheatNoteGray}{HTML}{666666}
+\definecolor{CheatBeyondPurple}{HTML}{6B4FA1}
+
+\makeatletter
+\renewcommand\normalsize{%
+  \@setfontsize\normalsize{5pt}{6pt}%
+  \abovedisplayskip 1pt plus 0.5pt minus 0.5pt%
+  \belowdisplayskip 1pt plus 0.5pt minus 0.5pt%
+  \abovedisplayshortskip 0.5pt plus 0.5pt%
+  \belowdisplayshortskip 0.5pt plus 0.5pt%
+}
+\makeatother
+\normalsize
+
+\titleformat{\section}
+  {\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000\color{CheatHeadingBlack}\fontsize{10.5pt}{11.5pt}\selectfont\CheatLatinSemiBlack\CheatCJKSemiBlack}
+  {}{0pt}{}
+\titleformat{\subsection}
+  {\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000\color{CheatHeadingBlack}\fontsize{8.5pt}{9.5pt}\selectfont\CheatLatinSemiBold\CheatCJKSemiBold}
+  {}{0pt}{\text{\S}\enspace}
+\titleformat{\subsubsection}
+  {\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000\color{CheatHeadingBlack}\fontsize{7pt}{7.8pt}\selectfont\CheatLatinSemiBold\CheatCJKSemiBold}
+  {\ensuremath{\blacktriangleright}}{0.35em}{}
+\titleformat{name=\subsubsection,numberless}
+  {\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000\color{CheatHeadingBlack}\fontsize{7pt}{7.8pt}\selectfont\CheatLatinSemiBold\CheatCJKSemiBold}
+  {\ensuremath{\blacktriangleright}}{0.35em}{}
+\titleformat{\paragraph}[runin]
+  {\raggedright\color{CheatHeadingBlack}\fontsize{5.8pt}{6.6pt}\selectfont\CheatLatinSemiBlack\CheatCJKSemiBlack}
+  {}{0pt}{}
+\titlespacing*{\section}{0pt}{2.4pt plus 0.5pt}{1pt}
+\titlespacing*{\subsection}{0pt}{1.7pt plus 0.3pt}{0.8pt}
+\titlespacing*{\subsubsection}{0pt}{1.2pt plus 0.2pt}{0.5pt}
+\titlespacing*{\paragraph}{0pt}{0.7pt}{0.35em}
+\setcounter{secnumdepth}{0}
+
+\setlist[itemize]{
+  leftmargin=0.85em,
+  label={-},
+  labelsep=0.25em,
+  itemsep=0pt,
+  topsep=0pt,
+  parsep=0pt,
+  partopsep=0pt
+}
+\setlist[enumerate]{
+  leftmargin=1.1em,
+  labelsep=0.25em,
+  itemsep=0pt,
+  topsep=0pt,
+  parsep=0pt,
+  partopsep=0pt
+}
+\renewcommand{\arraystretch}{0.95}
+\setlength{\tabcolsep}{1.5pt}
+\allowdisplaybreaks
+\raggedright
+\emergencystretch=0.8em

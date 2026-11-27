@@ -1,0 +1,878 @@
+% !TEX program = xelatex
+% Deep Learning exam cheatsheet.
+\documentclass[../00_cheatsheet/cheatsheet.tex]{subfiles}
+\begin{document}
+\CheatModuleBegin
+
+\section{04 Deep Learning}
+
+\subsection{Loss}
+\subsubsection*{CE Loss 与 Softmax}
+\paragraph{适用条件.} For mutually exclusive $C$-class targets, logits $s\in\mathbb R^C$ are converted to a categorical distribution by Softmax:
+$$
+p_j=\frac{e^{s_j}}{\sum_k e^{s_k}}.
+$$
+\paragraph{公式.} For the correct class $y$,
+$$
+L_{\mathrm{CE}}=-\log p_y
+=\operatorname{logsumexp}(s)-s_y,
+\qquad
+\frac{\partial L_{\mathrm{CE}}}{\partial s_j}=p_j-\mathbf1[j=y].
+$$
+Adding a constant to every logit leaves $p$ and the loss unchanged. Equal logits give $p_j=1/C$ and $L=\log C$; the loss lower bound is $0$.
+\paragraph{数值稳定.} Compute
+$$
+\operatorname{logsumexp}(s)=m+\log\sum_k e^{s_k-m},
+\qquad m=\max_k s_k,
+$$
+to avoid overflow and underflow.
+\subsubsection*{MSE 与 Binary Cross-Entropy}
+\paragraph{回归.} For a $d_y$-dimensional real-valued target and prediction $\widehat y$,
+$$
+L_{\mathrm{MSE}}(\widehat y,y)=\frac1{d_y}\|\widehat y-y\|_2^2,
+\qquad
+\nabla_{\widehat y}L_{\mathrm{MSE}}=\frac{2}{d_y}(\widehat y-y).
+$$
+\paragraph{二分类与多标签.} For an independent binary target $y\in\{0,1\}$, let $p=\sigma(z)$:
+$$
+\begin{aligned}
+L_{\mathrm{BCE}}(z,y)
+&=-y\log p-(1-y)\log(1-p)\\
+&=\operatorname{softplus}(z)-yz,\\
+\frac{\partial L_{\mathrm{BCE}}}{\partial z}&=p-y.
+\end{aligned}
+$$
+Use sigmoid plus BCE for binary or multilabel outputs, Softmax plus CE for mutually exclusive multiclass outputs, and a linear output plus MSE for regression. The softplus form should be evaluated with a stable log-add-exp implementation.
+
+\subsection{Matrix Calculus and Gradients}
+\subsubsection*{矩阵微分与向量化}
+\paragraph{微分与布局.} For scalar $f(\boldsymbol{x})$, $\boldsymbol{x}\in\mathbb R^{n\times1}$, and $X\in\mathbb R^{m\times n}$,
+$$
+df=(\nabla_{\boldsymbol{x}}f)^Td\boldsymbol{x},\qquad
+df=\operatorname{tr}\left((\nabla_Xf)^TdX\right).
+$$
+For $\boldsymbol{g}(\boldsymbol{x})\in\mathbb R^{p\times1}$, denominator layout uses $J=\partial\boldsymbol{g}/\partial\boldsymbol{x}\in\mathbb R^{n\times p}$ and $d\boldsymbol{g}=J^Td\boldsymbol{x}$. For $F(X)\in\mathbb R^{p\times q}$,
+$$
+\frac{\partial F}{\partial X}:=\frac{\partial\operatorname{vec}(F)}{\partial\operatorname{vec}(X)}\in\mathbb R^{mn\times pq},\qquad
+\operatorname{vec}(dF)=\left(\frac{\partial F}{\partial X}\right)^T\operatorname{vec}(dX).
+$$
+\paragraph{恒等式.} For compatible matrices and invertible $X$,
+$$
+\begin{aligned}
+\operatorname{tr}(AB)&=\operatorname{tr}(BA),&
+\operatorname{tr}(A^TB)&=\langle A,B\rangle_F,\\
+d(X^{-1})&=-X^{-1}(dX)X^{-1},&
+d\log|\det X|&=\operatorname{tr}(X^{-1}dX),\\
+d(X\odot Y)&=dX\odot Y+X\odot dY.
+\end{aligned}
+$$
+For column-stacking,
+$$
+\operatorname{vec}(AXB)=(B^T\otimes A)\operatorname{vec}(X),\qquad
+\operatorname{vec}(ab^T)=b\otimes a,
+$$
+$$
+\operatorname{vec}(X^T)=K_{mn}\operatorname{vec}(X),\qquad
+(A\otimes B)(C\otimes D)=(AC)\otimes(BD).
+$$
+\paragraph{例与 MLE.} For $\ell(w)=\|Xw-y\|_2^2$, $\nabla_w\ell=2X^T(Xw-y)$ and $X^TXw=X^Ty$; use $X^\dagger y$ when $X^TX$ is singular. For i.i.d. $\mathcal N(\mu,\Sigma)$ with $\Sigma\succ0$,
+$$
+\widehat\mu=\bar x,\qquad
+\widehat\Sigma=N^{-1}\sum_i(x_i-\bar x)(x_i-\bar x)^T.
+$$
+This is a finite positive-definite-domain MLE only when the sample covariance is positive definite; otherwise the likelihood is unbounded along a null-space direction.
+\subsubsection*{MLP 梯度与反向传播}
+\paragraph{前向.} For an $L$-layer network,
+$$
+a^{(0)}=x,\qquad z^{(l)}=W^{(l)}a^{(l-1)}+b^{(l)},\qquad a^{(l)}=\phi_l(z^{(l)}).
+$$
+Let $\delta^{(l)}=\partial\mathcal L/\partial z^{(l)}$. Chain rule gives
+$$
+\delta^{(L)}=\nabla_{a^{(L)}}\mathcal L\odot\phi_L'(z^{(L)}),\qquad
+\delta^{(l)}=(W^{(l+1)})^T\delta^{(l+1)}\odot\phi_l'(z^{(l)}).
+$$
+\paragraph{参数梯度.} For $l=L,\ldots,1$,
+$$
+\nabla_{W^{(l)}}\mathcal L=\delta^{(l)}(a^{(l-1)})^T,\qquad
+\nabla_{b^{(l)}}\mathcal L=\delta^{(l)}.
+$$
+For row batches $Z=AW+\mathbf1_Nb^T$ and $G=\nabla_Z\mathcal L$, the same trace rule gives
+$$
+\nabla_A\mathcal L=GW^T,\qquad
+\nabla_W\mathcal L=A^TG,\qquad
+\nabla_b\mathcal L=G^T\mathbf1_N.
+$$
+\subsubsection*{Softmax 梯度}
+\paragraph{Jacobian.} Let $z=Wx+b$ and $p=\operatorname{softmax}(z)$. Then
+$$
+\frac{\partial p_i}{\partial z_j}=p_i(\mathbf1_{i=j}-p_j).
+$$
+The Jacobian is $J_{softmax}=\operatorname{diag}(p)-pp^T$.
+\subsubsection*{CE Loss 梯度}
+\paragraph{链式法则.} For one-hot $y$ and $L=-\sum_i y_i\log p_i$, $\sum_i y_i=1$ gives
+$$
+\frac{\partial L}{\partial z_j}
+=-\sum_i y_i\frac1{p_i}\frac{\partial p_i}{\partial z_j}
+=p_j-y_j.
+$$
+\paragraph{参数梯度.} With $g=p-y$,
+$$
+\nabla_WL=gx^T=(p-y)x^T,\qquad \nabla_bL=g=p-y.
+$$
+For $Z=XW+\mathbf1_Nb^T$, replace $g$ by $G=P-Y$ and obtain $\nabla_WL=X^TG$, $\nabla_bL=G^T\mathbf1_N$.
+
+\subsection{Deep Neural Network Architectures}
+\subsubsection*{CNN 尺寸与感受野}
+\paragraph{输入与公式.} A color image is $x\in\mathbb R^{H\times W\times C}$; batched CNN tensors are commonly stored as $(N,C_{in},H,W)$. For kernel $(K_h,K_w)$, stride $(S_h,S_w)$, padding $(P_h,P_w)$, and dilation $(D_h,D_w)$, define $K_{\mathrm{eff},h}=D_h(K_h-1)+1$ and similarly for width:
+$$
+\begin{aligned}
+H_{\mathrm{out}}&=\left\lfloor\frac{H+2P_h-K_{\mathrm{eff},h}}{S_h}\right\rfloor+1,\\
+W_{\mathrm{out}}&=\left\lfloor\frac{W+2P_w-K_{\mathrm{eff},w}}{S_w}\right\rfloor+1.
+\end{aligned}
+$$
+With groups $g$, weights have $C_{out}(C_{in}/g)K_hK_w$ elements; add $C_{out}$ only when bias is enabled, and require $g$ to divide both channel counts. For receptive-field width $r_l$ and jump $j_l$,
+$$
+r_l=r_{l-1}+(K_l-1)j_{l-1},\qquad j_l=j_{l-1}S_l,\qquad r_0=j_0=1.
+$$
+Pooling preserves channels, has no learned parameters, and changes spatial size by the same window formula. GAP uses $z_c=(HW)^{-1}\sum_{u,v}F_{u,v,c}$.
+\subsubsection*{经典 CNN 架构}
+\begin{itemize}
+  \item \textbf{AlexNet:} deep image classification with ReLU, pooling, dropout, augmentation, and GPU training.
+  \item \textbf{VGG:} three equal-width $3\times3$ layers give a $7\times7$ field with about $27C^2$ weights versus $49C^2$ for one $7\times7$ layer, ignoring biases; extra nonlinearities improve expressivity.
+  \item \textbf{ResNet:} learn $F(x)=H(x)-x$ and output $y=F(x)+Px$ when a projection is needed. The identity path improves information and gradient flow.
+  \item \textbf{DenseNet:} $x_l=H_l([x_0,\ldots,x_{l-1}])$; growth rate $k$ adds $k$ channels per layer, while transition layers compress and pool.
+\end{itemize}
+\subsubsection*{R-CNN 系列检测器}
+\begin{enumerate}
+  \item \textbf{R-CNN:} Selective Search generates $R$ proposals. Crop/warp each in pixel space and run a separate CNN, then train SVM and bbox regressors separately. The fixed-size crop means no RoI Pooling is needed; cost is $RC+RH$.
+  \item \textbf{Fast R-CNN:} Keep external Selective Search, but run one CNN per image. RoI Pooling maps each proposal to fixed-size features; a shared head jointly predicts softmax over $K+1$ classes and class-specific box offsets with $L=L_{\rm cls}+\lambda[u\ge1]L_{\rm loc}$. Cost is $C+RH$, but proposal generation remains external.
+  \item \textbf{Faster R-CNN:} An anchor-based RPN predicts objectness and offsets from the shared feature map, replacing Selective Search. RPN and detector share the backbone; cost is $C+C_{\rm RPN}+RH$. Proposal selection is discrete.
+\end{enumerate}
+
+\subsection{Basic Components}
+\subsubsection*{激活函数}
+\paragraph{定义.}
+$$
+\begin{aligned}
+\sigma(z)&=\frac1{1+e^{-z}},&
+\sigma'(z)&=\sigma(z)(1-\sigma(z)),\\
+\tanh'(z)&=1-\tanh^2(z).
+\end{aligned}
+$$
+ReLU is $\max(0,z)$ with derivative $1$ for $z>0$ and $0$ for $z<0$; Leaky ReLU uses $0<\alpha<1$ on the negative side; GELU is $z\Phi(z)$. Affine maps alone collapse to one affine map.
+\subsubsection*{正则化与 Dropout}
+\paragraph{目标.}
+$$
+\begin{aligned}
+L&=L_{\mathrm{data}}+\lambda R(W),&
+R_2(W)&=\tfrac12\|W\|_F^2,\\
+R_1(W)&=\|W\|_1.
+\end{aligned}
+$$
+\paragraph{L2 与 weight decay.} Let $L_0(W)$ be the unregularized loss and use
+$F(W)=L_0(W)+\frac\lambda2\|W\|_F^2$. Vanilla SGD gives
+$$
+W^+=W-\eta\left(\nabla L_0(W)+\lambda W\right)
+=(1-\eta\lambda)W-\eta\nabla L_0(W).
+$$
+因此 vanilla SGD 中, 普通梯度步后再乘 $1-\eta\lambda$ 等价于该 $\lambda/2$ 约定下的 coupled weight decay. 自适应优化器不满足这一简单等价; AdamW 使用 decoupled decay.
+\paragraph{L1 与 proximal operator.} 对 $F(W)=L_0(W)+\lambda\|W\|_1$, 先对 smooth loss 做一步梯度更新:
+$$
+\widetilde W=W-\eta\nabla L_0(W).
+$$
+再应用 proximal-gradient step:
+$$
+\begin{aligned}
+W^+&=\operatorname{prox}_{\eta\lambda\|\cdot\|_1}(\widetilde W)\\
+&=\arg\min_U\left\{\frac1{2\eta}\|U-\widetilde W\|_F^2+\lambda\|U\|_1\right\}\\
+&=\arg\min_U\left\{\frac12\|U-\widetilde W\|_F^2+\eta\lambda\|U\|_1\right\}.
+\end{aligned}
+$$
+$\eta>0$ 不改变 argmin, 因此近端目标中的惩罚系数变为 $\eta\lambda$, soft-threshold 也使用该系数. 逐坐标更新为
+$$
+W^+_{ij}=\operatorname{sign}(\widetilde W_{ij})
+\max\{|\widetilde W_{ij}|-\eta\lambda,0\}.
+$$
+显式次梯度更新则用旧参数的 $S\in\partial\|W\|_1$, 即 $W^+=\widetilde W-\eta\lambda S$; 它与 proximal step 不同, 不保证产生精确零值.
+\paragraph{Dropout.} With keep rate $q$, $m_i\sim\operatorname{Bernoulli}(q)$ and $\widetilde h=m\odot h/q$, so $\mathbb E[\widetilde h]=h$; evaluation uses full activations. Early stopping and label-preserving augmentation also reduce effective capacity.
+\subsubsection*{初始化与归一化}
+\paragraph{He 推导.} 设 fan-in 为 $n_{\rm in}$, 权重独立且方差为
+$$
+\operatorname{Var}(W_{ij})=\frac{\alpha^2}{n_{\rm in}}.
+$$
+若 $X$ 零均值且分布对称,
+$$
+\mathbb E[\operatorname{ReLU}(X)^2]
+=\mathbb E[X^2\mathbf1_{X>0}]
+=\tfrac12\operatorname{Var}(X).
+$$
+输入和权重均零均值且对称时, 预激活也对称. 对
+$x_i^l=\sum_{j=1}^{n_{\rm in}}W_{ij}^l\operatorname{ReLU}(x_j^{l-1})$,
+$$
+v_l:=\operatorname{Var}(x_i^l)
+=n_{\rm in}\frac{\alpha^2}{n_{\rm in}}
+\frac{v_{l-1}}2
+=\frac{\alpha^2}{2}v_{l-1}.
+$$
+取 $\alpha=\sqrt2$ 得 He/Kaiming 初始化 $\operatorname{Var}(W)=2/n_{\rm in}$; 卷积层中 $n_{\rm in}=K_hK_wC_{in}$. Xavier/Glorot 更适合线性或 tanh 类激活.
+\paragraph{前向与反向稳定性.} 令 $\delta_i^l=\partial\mathcal L/\partial x_i^l$, $q_l=\operatorname{Var}(\delta_i^l)$. 假设梯度和权重独立且零均值,
+$$
+\delta_i^l=\mathbf1_{x_i^l>0}
+\sum_{j=1}^{N_{l+1}}W_{ji}^{l+1}\delta_j^{l+1},
+\qquad
+q_l=\frac12N_{l+1}\operatorname{Var}(W^{l+1})q_{l+1}.
+$$
+代入 $\operatorname{Var}(W^{l+1})=\alpha^2/N_l$, 当相邻层宽度 $N_l=N_{l+1}$ 时,
+$$
+q_l=\frac{\alpha^2}{2}q_{l+1}.
+$$
+当相邻层宽度相等时, $\alpha=\sqrt2$ 同时保持前向 $v_l$ 与反向 $q_l$ 的方差. 该结论依赖 mean-field 假设; 比例小于 $1$ 会随深度衰减, 大于 $1$ 会放大. 相关性、非零偏置、宽度变化及归一化都会影响有限网络中的结果.
+\paragraph{BatchNorm 训练与推理.} NCHW 输入中, 每个 channel 沿 batch 和 spatial axes 统计, 共 $m=NHW$ 个值:
+$$
+\begin{aligned}
+\mu_{\mathcal B}&=\frac1m\sum_i x_i,\\
+v_{\mathcal B}&=\frac1m\sum_i(x_i-\mu_{\mathcal B})^2.
+\end{aligned}
+$$
+归一化与 affine transform 为
+$$
+y=\gamma\frac{x-\mu}{\sqrt{v+\epsilon}}+\beta.
+$$
+训练时使用当前 batch 的 $(\mu,v)=(\mu_{\mathcal B},v_{\mathcal B})$, 并更新 running buffers:
+$$
+(\mu_r,v_r)\leftarrow(1-\rho)(\mu_r,v_r)+\rho(\mu_{\mathcal B},\widetilde v_{\mathcal B}).
+$$
+PyTorch 中 $\rho$ 是新 batch 的权重, $\texttt{running\_var}$ 使用无偏估计 $\widetilde v_{\mathcal B}=\frac{m}{m-1}v_{\mathcal B}$ ($m>1$). Eval 且启用 tracking 时, 用冻结的 \texttt{running\_mean}/\texttt{running\_var}, 即同一公式中 $(\mu,v)=(\mu_r,v_r)$; 不根据推理 batch 重算统计量.
+\subsubsection*{优化算法}
+\paragraph{一阶与自适应更新.} For $g_t=|B_t|^{-1}\sum_{i\in B_t}\nabla L_i(W_t)$,
+$$
+W_{t+1}=W_t-\eta_tg_t,\qquad
+v_t=\rho v_{t-1}+g_t.
+$$
+AdaGrad accumulates $G_t=G_{t-1}+g_t\odot g_t$; RMSProp uses $r_t=\rho r_{t-1}+(1-\rho)g_t\odot g_t$. Adam uses
+$$
+m_t=\beta_1m_{t-1}+(1-\beta_1)g_t,\quad
+v_t=\beta_2v_{t-1}+(1-\beta_2)g_t\odot g_t,
+$$
+$$
+W^+=W-\eta_t\frac{\widehat m_t}{\sqrt{\widehat v_t}+\epsilon}.
+$$
+Basic RMSProp 不维护一阶矩; Nesterov momentum 在 look-ahead point 计算梯度.
+\begin{enumerate}
+  \item \textbf{SGD:} estimate the batch gradient, choose $\eta_t$, and update once.
+  \item \textbf{Momentum:} accumulate a filtered direction so repeated gradients reinforce and noise is smoothed.
+  \item \textbf{Adaptive methods:} maintain first and second moments, bias-correct them, and scale each coordinate separately.
+\end{enumerate}
+\paragraph{权重衰减与条件.} AdamW decouples
+$$
+W\leftarrow(1-\eta_t\lambda)W
+$$
+从 adaptive step 中分离. Newton 更新为 $W^+=W-H^{-1}g$, 存储约 $O(P^2)$, Hessian 求逆约 $O(P^3)$. 若目标 $L$-smooth,
+$$
+L(v)\le L(u)+\nabla L(u)^T(v-u)+\tfrac L2\|v-u\|_2^2;
+$$
+if $\mu$-strongly convex, reverse the curvature inequality with $+\mu\|v-u\|_2^2/2$.
+\subsubsection*{LoRA 与参数高效微调}
+\paragraph{定义.} Freeze $W_0$ and learn a low-rank update
+$$
+W=W_0+BA,\qquad
+B\in\mathbb R^{d_{out}\times r},\quad A\in\mathbb R^{r\times d_{in}},
+$$
+with only $r(d_{out}+d_{in})$ trainable parameters. This reduces optimizer memory when $r\ll\min(d_{out},d_{in})$.
+
+\subsection{Sequence Modelling}
+\subsubsection*{循环网络与时间反传}
+\paragraph{递归.} For $x_t\in\mathbb R^{d_x}$ and $h_t\in\mathbb R^{d_h}$,
+$$
+a_t=W_{xh}x_t+W_{hh}h_{t-1}+b_h,\qquad
+h_t=\phi(a_t),\qquad o_t=W_{hy}h_t+b_y.
+$$
+Fixed-width final-state or masked pooling maps variable-length input to a fixed vector; many-to-many, many-to-one, and one-to-many differ by readout times.
+\paragraph{BPTT 与梯度.} For $L=\sum_tL_t$,
+$$
+\delta_t=\left(\frac{\partial L_t}{\partial h_t}+W_{hh}^T\delta_{t+1}\right)\odot\phi'(a_t),
+$$
+$$
+\nabla_{W_{xh}}L=\sum_t\delta_tx_t^T,\qquad
+\nabla_{W_{hh}}L=\sum_t\delta_th_{t-1}^T,\qquad
+\nabla_{b_h}L=\sum_t\delta_t.
+$$
+时间方向的 Jacobian 是 $\operatorname{diag}(\phi'(a_t))W_{hh}$ 的连乘, 易导致梯度消失/爆炸; 可用 $g\leftarrow g\min(1,\tau/\|g\|)$ clipping. Truncated BPTT 在固定窗口截断梯度, 缓存 $O(Kd_h)$ 激活, 但不能消除长程 Jacobian 衰减.
+\subsubsection*{GRU 与 LSTM}
+\paragraph{GRU.} 
+$$
+\begin{aligned}
+r_t&=\sigma(W_{xr}x_t+W_{hr}h_{t-1}+b_r),\\
+z_t&=\sigma(W_{xz}x_t+W_{hz}h_{t-1}+b_z),\\
+\widetilde h_t&=\tanh(W_{xh}x_t+W_{hh}(r_t\odot h_{t-1})+b_h),\\
+h_t&=z_t\odot h_{t-1}+(1-z_t)\odot\widetilde h_t.
+\end{aligned}
+$$
+reset gate 控制候选状态读取多少历史, update gate 则在旧状态与候选状态间插值.
+\paragraph{LSTM.} 
+$$
+i_t=\sigma(a_i),\quad f_t=\sigma(a_f),\quad o_t=\sigma(a_o),\quad g_t=\tanh(a_g),
+$$
+$$
+c_t=f_t\odot c_{t-1}+i_t\odot g_t,\qquad h_t=o_t\odot\tanh(c_t).
+$$
+固定 gates 时, $\partial c_t/\partial c_{t-1}=f_t$; $f_t\approx1$ 可保留长期记忆.
+\subsubsection*{SSM 与 Copy Task}
+\paragraph{递推与梯度.} 对标量输入, 令 $h_{-1}=0$, $h_t=Ah_{t-1}+Bx_t$, $y_t=Ch_t$:
+$$
+h_T=\sum_{t=0}^{T}A^{T-t}Bx_t,\qquad y_T=Ch_T.
+$$
+利用 $d(A^m)=\sum_{r=0}^{m-1}A^r(dA)A^{m-1-r}$, 得
+$$
+\nabla_Cy_T=h_T^T,\quad
+\nabla_By_T=\sum_{t=0}^{T}x_t(A^{T-t})^TC^T,\quad
+\frac{\partial y_T}{\partial x_t}=CA^{T-t}B,
+$$
+$$
+\nabla_Ay_T=\sum_{t=0}^{T-1}x_t\sum_{r=0}^{T-t-1}
+(A^r)^TC^TB^T(A^{T-t-1-r})^T.
+$$
+\paragraph{对角化.} 若 $A=V^{-1}DV$, 令 $\widetilde h=Vh$, $\widetilde B=VB$, $\widetilde C=CV^{-1}$, 可得到等价对角递推, 每步状态计算为 $O(d)$. 以下 copy 构造直接使用原始稀疏 $A$.
+\paragraph{Copy task.} 令 $e_j$ 为 $\mathbb R^d$ 标准基, 定义位移算子 $S$:
+$$
+Se_j=e_{j+1}\quad(1\le j<d),\qquad Se_d=0.
+$$
+取 $d\ge k+1$, $A=S$, $B=e_1$, $C=e_{k+1}^T$, 仅读出状态第 $k+1$ 个坐标. 由 $h_{-1}=0$,
+$$
+h_t=(x_t,x_{t-1},\ldots,x_{t-k},0,\ldots,0)^T,\qquad
+y_t=x_{t-k},
+$$
+其中 $x_s=0$ ($s<0$), 因而 $y_{t+k}=x_t$. 例如 $k=3$ 时直接读出 $h_t$ 的第四维. 稀疏位移每步仅 $O(d)$, 读出为 $O(1)$; 这是 nilpotent 稀疏 $A$, 并非相似变换后的对角 $D$.
+\paragraph{Restricted copy.} 对输入 $(x_0,\ldots,x_4,4,\ldots,4,5,5,5,5,5)$, 将 $h$ 前五维作为 memory, 控制器状态设为 $\omega_t=(\text{phase},j,r)$. 控制器先读取 $x_t$, 再输出并更新 $h$, 因此首个 marker $5$ 触发读取而不会覆盖 memory. 对坐标基 $e_{j+1}$, 分阶段更新为
+$$
+\begin{array}{ll}
+\texttt{WRITE}(j): & h_{t+1}=(I-e_{j+1}e_{j+1}^T)h_t+e_{j+1}x_t,\\
+\texttt{WAIT}: & h_{t+1}=h_t,\\
+\texttt{READ}(r): & h_{t+1}=h_t.
+\end{array}
+$$
+初始 $j=r=0$. \texttt{WRITE} 将 $x_j$ 写入第 $j+1$ 维并递增 $j$; 写完 $x_4$ 后进入 \texttt{WAIT}. filler $4$ 保持 $h$ 不变; 首个 $5$ 到来时先切换到 $\texttt{READ}$ 且令 $r=0$, 再输出. 此时
+$$
+y_{T+r}=e_{r+1}^Th_T=x_r,\qquad r=0,1,2,3,4,
+$$
+每次输出后递增 $r$, 五个值读完后进入 \texttt{DONE}. marker 不写入 $h$; 各阶段仍是稀疏线性更新, 每步 $O(d)$, 加入有限控制器后状态宽度仍为线性.
+\subsubsection*{序列到序列与 BLEU}
+\paragraph{模型.} Encoder $h_t=f_W(x_t,h_{t-1})$, decoder $s_t=g_U(y_{t-1},s_{t-1},c)$, 因而
+$$
+p(y_{1:T'}\mid x)=\prod_{t=1}^{T'}p_\theta(y_t\mid y_{<t},x),\qquad
+\mathcal L=-\sum_{t=1}^{T'}\log p_\theta(y_t\mid y_{<t},x).
+$$
+Teacher forcing 训练时输入真实前缀; inference 从 \texttt{BOS} 开始逐 token 生成至 \texttt{EOS}. BLEU 结合 clipped $n$-gram precision 与 brevity penalty:
+$$
+BP=\begin{cases}1,&c>r,\\ \exp(1-r/c),&c\le r,\end{cases}
+$$
+$$
+BLEU_N=BP\exp\left(\sum_{n=1}^Nw_n\log p_n\right).
+$$
+\paragraph{BLEU 精确率.} 对 candidate/reference 的 $n$-gram multiset $\mathcal G_n$,
+$$
+p_n=
+\frac{\sum_{g\in\mathcal G_n}
+\min\{\operatorname{count}_{cand}(g),\operatorname{count}_{ref}(g)\}}
+{\sum_{g\in\mathcal G_n}\operatorname{count}_{cand}(g)}.
+$$
+clipping 限制重复短语的计分, $BP$ 惩罚过短输出.
+\subsubsection*{自回归语言模型与 Embedding}
+\paragraph{定义.} 
+$$
+\begin{aligned}
+p_\theta(y_{1:L}\mid x)&=\prod_{t=1}^{L}p_\theta(y_t\mid x,y_{<t}),\\
+\mathcal L_{NLL}&=-\sum_{t=1}^{L}\log p_\theta(y_t\mid x,y_{<t}).
+\end{aligned}
+$$
+Causal Transformer 或 RNN 参数化 next-token probability; beam search 保留累计 log-probability 最大的 $K$ 个前缀. Token embedding 为 $e_w\in\mathbb R^d$, 简化的 skip-gram/CBOW softmax 为 $p(w\mid c)\propto\exp(e_w^Te_c)$.
+\subsubsection*{Attention 与反向传播}
+\paragraph{前向.} Additive attention 计算 $e_{t,i}=f_{\mathrm{att}}(s_{t-1},h_i)$, $\alpha_{t,i}=\operatorname{softmax}_i(e_{t,i})$, 再得 $c_t=\sum_i\alpha_{t,i}h_i$. Scaled dot-product attention 为
+$$
+A=\operatorname{softmax}_{keys}\left(\frac{QK^T}{\sqrt{d_k}}\right),\qquad Y=AV.
+$$
+\paragraph{反向.} 令 $y_i=\sum_j\alpha_{ij}v_j$, $G_i=\partial L/\partial y_i$, $b_{ij}=G_i^Tv_j$, 则
+$$
+\nabla_{v_i}L=\sum_r\alpha_{ri}G_r,\qquad
+\frac{\partial L}{\partial\alpha_{ij}}=b_{ij},
+$$
+$$
+\begin{aligned}
+e_{ij}&=\alpha_{ij}\left(b_{ij}-\sum_l\alpha_{il}b_{il}\right),\\
+\nabla_{q_i}L&=\sum_je_{ij}k_j,\qquad
+\nabla_{k_i}L=\sum_re_{ri}q_r.
+\end{aligned}
+$$
+投影矩阵梯度由 outer product 求和, 例如 $\nabla_{W_Q}L=\sum_i(\nabla_{q_i}L)x_i^T$.
+\subsubsection*{位置编码与 Transformer}
+\paragraph{结构.} 不加 position 时, self-attention 满足 permutation equivariance: $F(\Pi X)=\Pi F(X)$. 令 $x_i'=x_i+p_i$ 注入 learned/fixed position; causal mask 将 $j>i$ 的 $E_{ij}$ 设为 $-\infty$. 对 $H$ 个 head 且 $d_{model}=Hd_h$,
+$$
+\operatorname{MHA}(Q,K,V)=\left[\operatorname{Concat}_{r=1}^{H}
+\operatorname{Attn}(QW_Q^r,KW_K^r,VW_V^r)\right]W_O.
+$$
+Block 由 MHA、residual connection、LayerNorm 和 $\operatorname{FFN}(x)=W_2\sigma(W_1x+b_1)+b_2$ 组成. Full self-attention 时间为 $O(N^2d_{model})$, score memory 为 $O(N^2)$; cross-attention 分别为 $O(TS(d_k+d_v))$ 和 $O(TS)$.
+\paragraph{多头与内存.} 拼接后的 head 宽度为 $d_{model}$. 忽略 bias 且固定 $d_{model}$ 时, Q/K/V/O 总权重数与 head 数无关; 固定单头宽度时, 增大 $H$ 会同时增大 $d_{model}$ 和参数量. 定宽 RNN 流式推理只需 $O(d_h)$ 状态, full BPTT 则缓存 $O(Nd_h)$ 激活. Attention 提供 token 并行性, 但需物化 pairwise scores.
+\subsubsection*{BERT 多位置填空}
+\paragraph{并行冲突.} 设固定上下文 $c=(p,s)$, 待填 span 为 $u=(u_1,\ldots,u_m)$. 所有位置同时设为 \texttt{[MASK]} 时, BERT 给出逐位置 pseudo-conditional:
+$$
+\widetilde p(u\mid c)=\prod_{r=1}^{m}p_{\mathrm{BERT}}(u_r\mid c,\texttt{[MASK]}_{-r}).
+$$
+The same pointwise MLM head is shared across positions, but position-dependent hidden states mean the output distributions need not be identical. Still, a sampled token is not visible to the other slots; the product need not be a coherent joint distribution. Thus `I live in a [MASK] [MASK] called Beijing' may become `[city][city]`, or violate agreement and semantics. Consecutive-span inference also differs from training with mostly isolated masks.
+\begin{itemize}
+  \item \textbf{Top-$K$ 联合重排:} 每个位置保留 top-$K$ 候选, 搜索组合后按整段 joint/pseudo-likelihood 重排. 未剪枝时组合数为 $K^m$.
+  \item \textbf{迭代 remask:} 先并行采样, 固定高置信 token, 重遮罩少数低置信位置并重采样; 多轮更新让位置间通过上下文通信.
+  \item \textbf{自回归训练:} 用 span-corruption encoder--decoder 和 teacher forcing 最小化 $\mathcal L=-\sum_{r=1}^{m}\log p_\theta(u_r\mid c,u_{<r})$, 推理时逐 token 解码.
+\end{itemize}
+\subsubsection*{BERT Gibbs 与 LM 独立 MH}
+\paragraph{Gibbs 条件.} 固定长度 $m$, 假设 BERT 条件分布彼此兼容, 对应归一化目标/平稳分布
+$$
+\pi(u\mid c)=p_{\mathrm{BERT}}(u\mid c).
+$$
+均匀选择位置 $r$, 固定其他当前 token $u_{-r}$, 仅提议新 $u'_r$:
+$$
+q(u'\mid u)=\frac1m p_{\mathrm{BERT}}(u'_r\mid c,u_{-r}),\qquad u'_{-r}=u_{-r}.
+$$
+若提议确为同一个 $\pi$ 的 full conditional, detailed balance 给出
+$$
+\begin{aligned}
+\pi(u)q(u'\mid u)&=\pi(u')q(u\mid u'),\\
+\alpha&=\min\left\{1,\frac{\pi(u')q(u\mid u')}{\pi(u)q(u'\mid u)}\right\}=1.
+\end{aligned}
+$$
+因此反复单点更新构成 Gibbs chain. 实际 BERT 输出是 pseudo-conditional, 可能彼此不兼容; 此时只是 pseudo-Gibbs heuristic, 不能直接声称其平稳分布等于该乘积.
+\paragraph{LM 独立 MH.} 固定 span 长度, 由 prefix 定义 autoregressive proposal $q$:
+$$
+\pi(u\mid p,s)=\frac{p_{\mathrm{LM}}(p,u,s)}{\sum_vp_{\mathrm{LM}}(p,v,s)},\qquad
+q(u)=p_{\mathrm{LM}}(u\mid p).
+$$
+独立采样 $u'\sim q$, 并按下式接受:
+$$
+\alpha=\min\left\{1,\frac{\pi(u'\mid p,s)q(u)}{\pi(u\mid p,s)q(u')}\right\}.
+$$
+由 $p_{\mathrm{LM}}(p,u,s)=p_{\mathrm{LM}}(p)q(u)p_{\mathrm{LM}}(s\mid p,u)$,
+$$
+\alpha=\min\left\{1,\frac{p_{\mathrm{LM}}(s\mid p,u')}{p_{\mathrm{LM}}(s\mid p,u)}\right\}.
+$$
+拒绝时保留当前 span; burn-in 后的样本结合 prefix 和 suffix, 可作填空候选, 且模型权重不变.
+\subsubsection*{变长填空: 预留槽位与 [PAD]}
+\paragraph{训练.} 设最大 span 长度 $L$, 始终预留 $L$ 个 middle slots 并全部输入 \texttt{[MASK]}. 长度 $m\le L$ 的 target 为
+$$
+\begin{aligned}
+y&=(u_1,\ldots,u_m,\underbrace{\texttt{[PAD]},\ldots,\texttt{[PAD]}}_{L-m}),\\
+\mathcal L_{\mathrm{pad}}&=-\sum_{r=1}^{L}\log p_\theta(y_r\mid c,r).
+\end{aligned}
+$$
+将 \texttt{[PAD]} 作为 vocabulary label, 使模型学习 span 边界. 全部 $L$ 个 query slots 均参与 loss; attention mask 只屏蔽外部 batch/context padding, 并保留 position embedding. 推理时首个 \texttt{[PAD]} 表示终止, 后续位置约束为 \texttt{[PAD]}.
+
+\subsection{Generative Models}
+\subsubsection*{生成模型与散度}
+\paragraph{定义.} Explicit models evaluate $p(x)$; implicit models provide samples. Autoregressive/flow models have tractable densities, VAE optimizes an ELBO, GAN lacks tractable likelihood, and diffusion predicts noise, score, or velocity.
+$$
+\begin{aligned}
+D_{\rm KL}(p\|q)&=\mathbb E_p\log\frac pq,\\
+\operatorname{JSD}(p\|q)&=\tfrac12D_{\rm KL}(p\|m)+\tfrac12D_{\rm KL}(q\|m),\\
+m&=\tfrac12(p+q).
+\end{aligned}
+$$
+\begin{itemize}
+  \item \textbf{Forward KL:} 若 $p>0$ 而 $q_\theta=0$, KL 发散; MLE 最小化 forward KL. 受限单峰模型拟合多峰数据时, 它通常倾向覆盖多个 mode.
+  \item \textbf{Reverse KL:} 若 $q_\theta>0$ 而 $p=0$, KL 发散; VAE posterior inference 对应 reverse KL. 受限单峰近似下, 它通常选择一个 mode, 但行为取决于模型族.
+  \item \textbf{JSD:} 对称、有界且支撑集不重叠时仍有限; 没有固定 mode 偏好, 也不保证消除 mode collapse.
+\end{itemize}
+\subsubsection*{可逆流与似然}
+\paragraph{算法与损失.} 采样时先取 $z\sim p_Z$, 再令 $x=f_\theta(z)$; 计算数据似然时反解 $z=f_\theta^{-1}(x)$. 对可微双射,
+$$
+\begin{aligned}
+\log p_X(x)&=\log p_Z(z)-\log|\det J_f(z)|,\\
+\mathcal L_{\rm NLL}&=-\mathbb E_{p_{data}}\log p_X(x),\quad z=f_\theta^{-1}(x).
+\end{aligned}
+$$
+多层双射复合时, 逆变换顺序反转且 log-determinant 相加. 每层都需有易算的逆和 determinant. RealNVP coupling 为
+$$
+x_a=z_a,\qquad x_b=z_b\odot e^{\alpha(z_a)}+\mu(z_a),
+$$
+其逆为 $z_b=(x_b-\mu(x_a))\odot e^{-\alpha(x_a)}$, 且 $\log|\det J_f|=\sum_i\alpha_i(z_a)$. conditioner 可使用 ReLU, 但整体变换必须可逆; 层间加入 permutation 或可逆 channel map 可增强维度混合.
+\subsubsection*{AF 与 IAF}
+\paragraph{定义与 log-det.} 自回归密度分解为 $p(x)=\prod_i p(x_i\mid x_{<i})$. 令 masked network 输出 $\sigma_i=e^{s_i}>0$. AF (MAF 方向) 定义为
+$$
+\begin{aligned}
+z_i&=\frac{x_i-\mu_i(x_{<i})}{\sigma_i(x_{<i})},\\
+x_i&=\mu_i(x_{<i})+\sigma_i(x_{<i})z_i.
+\end{aligned}
+$$
+AF 的三角 Jacobian 满足 $\log|\det J_{z\leftarrow x}|=-\sum_i s_i$. IAF 则令 base-to-data 方向自回归:
+$$
+\begin{aligned}
+x_i&=\mu_i(z_{<i})+\sigma_i(z_{<i})z_i,\\
+z_i&=\frac{x_i-\mu_i(z_{<i})}{\sigma_i(z_{<i})}.
+\end{aligned}
+$$
+IAF 的三角 Jacobian 满足 $\log|\det J_{x\leftarrow z}|=+\sum_i s_i$, 两者 log-det 都只需 $O(D)$. AF 可一次并行完成 $x\to z$ 和 likelihood, 但 $z\to x$ 采样需串行 $D$ 步; IAF 正好相反. 因此 AF 适合 MLE 密度计算, IAF 适合快速采样, 常用于变分 posterior. 不同 batch 样本仍可并行.
+\subsubsection*{能量模型}
+\paragraph{定义与训练.} 
+$$
+p_\theta(x)=\frac{e^{-E_\theta(x)}}{Z_\theta},\qquad
+Z_\theta=\int e^{-E_\theta(u)}du,\quad 0<Z_\theta<\infty.
+$$
+连续情形若 $E(x)=-\tfrac12x^TWx$, 则 $Z$ 有限要求 $\operatorname{sym}(W)\prec0$. NLL 梯度为
+$$
+\nabla_\theta\mathcal L=\mathbb E_{p_{data}}\nabla_\theta E_\theta-\mathbb E_{p_\theta}\nabla_\theta E_\theta.
+$$
+模型期望项可用 MCMC/负样本近似. MH 接受率为 $\min\{1,p(x')q(x'\to x)/(p(x)q(x\to x'))\}$, 归一化常数 $Z$ 抵消. Gibbs 使用精确 full conditional 时接受率为 $1$, 但不保证快速 mixing. RBM 的可见层和隐藏层可分别并行 block-Gibbs 更新.
+\paragraph{Hopfield 与 RBM.} 二值 Hopfield net 使用对称零对角 $W$:
+$$
+E(s)=-\tfrac12s^TWs-b^Ts,\qquad
+s_i\leftarrow\operatorname{sign}\left(\sum_jW_{ij}s_j+b_i\right).
+$$
+RBM 能量函数为
+$$
+E(v,h)=-a^Tv-b^Th-v^TWh,
+$$
+$$
+p(h_j=1\mid v)=\sigma(b_j+W_{:j}^Tv),\qquad
+p(v_i=1\mid h)=\sigma(a_i+W_{i:}h).
+$$
+二部结构允许隐藏/可见层分块并行更新; contrastive divergence 用短链近似负相.
+\subsubsection*{VAE 与互信息}
+\paragraph{ELBO 与 Jensen.} 令 $p_\theta(x,z)=p_\theta(x\mid z)p(z)$, $p_\theta(x)=\int p_\theta(x,z)\,dz$, $r_\phi(z;x)=p_\theta(x,z)/q_\phi(z\mid x)$. 对归一化 $q_\phi$ 使用 Jensen 不等式:
+$$
+\log p_\theta(x)=\log\mathbb E_{q_\phi}[r_\phi(z;x)]
+\ge\mathbb E_{q_\phi}[\log r_\phi(z;x)]
+=\mathcal L_{\mathrm{ELBO}}(x).
+$$
+下界 gap 为 $D_{\mathrm{KL}}(q_\phi(z\mid x)\|p_\theta(z\mid x))$. 展开 ELBO 得
+$$
+\mathcal L_{\mathrm{ELBO}}(x)
+=\mathbb E_{q_\phi(z\mid x)}[\log p_\theta(x\mid z)]
+-D_{\mathrm{KL}}(q_\phi(z\mid x)\|p(z)),
+$$
+其 exact gap 为
+$$
+\log p_\theta(x)=\mathcal L_{\mathrm{ELBO}}(x)
++D_{\mathrm{KL}}(q_\phi(z\mid x)\|p_\theta(z\mid x)).
+$$
+\paragraph{训练 loss 与 Gaussian decoder.} 最大化 ELBO 等价于最小化其相反数:
+$$
+\begin{aligned}
+\mathcal L_{\mathrm{VAE}}(x)&=-\mathcal L_{\mathrm{ELBO}}(x)\\
+&=\mathbb E_{q_\phi(z\mid x)}[-\log p_\theta(x\mid z)]\\
+&\quad+D_{\mathrm{KL}}(q_\phi(z\mid x)\|p(z)).
+\end{aligned}
+$$
+若 $x\in\mathbb R^d$, 且 decoder 为固定方差各向同性 Gaussian,
+$$
+\begin{aligned}
+p_\theta(x\mid z)&=\mathcal N(x;\hat x_\theta(z),\sigma_x^2I),\\
+-\log p_\theta(x\mid z)
+&=\tfrac d2\log(2\pi\sigma_x^2)
++\frac{\|x-\hat x_\theta(z)\|_2^2}{2\sigma_x^2}.
+\end{aligned}
+$$
+若 $\mathrm{MSE}=d^{-1}\|x-\hat x_\theta(z)\|_2^2$, 重构 NLL 中 MSE 系数为 $d/(2\sigma_x^2)$.
+\paragraph{重参数化与 KL.} 对角 Gaussian posterior 可写为 $q_\phi=\mathcal N(\mu_\phi,\operatorname{diag}\sigma_\phi^2)$. 取 $z=\mu_\phi+\sigma_\phi\odot\epsilon$, $\epsilon\sim\mathcal N(0,I)$, 则
+$$
+p(z)=\mathcal N(0,I),\qquad
+D_{\mathrm{KL}}=\tfrac12\sum_j(\mu_j^2+\sigma_j^2-\log\sigma_j^2-1).
+$$
+\paragraph{$\beta$-VAE.} 标准 VAE 对应 $\beta=1$; beta-VAE 将 prior KL 加权为 $\beta$:
+$$
+\mathcal L_{\beta\text{-VAE}}(x)
+=\mathbb E_q[-\log p_\theta(x\mid z)]
++\beta D_{\mathrm{KL}}(q_\phi(z\mid x)\|p(z)).
+$$
+若 prior factorized, $p(z)=\prod_jp(z_j)$, aggregate KL 可分解为
+$$
+R=I_q(X;Z)+D_{\mathrm{KL}}(q_\phi(z)\|p(z)).
+$$
+aggregate KL 同时惩罚 total correlation 与边缘分布偏离 prior. 增大 $\beta$ 可鼓励 latent factorization, 但牺牲重构质量, 也可能造成 posterior collapse; 不保证语义 disentanglement.
+\subsubsection*{VQ-VAE 与离散先验}
+\paragraph{区别.} 普通 VAE 从 $z=\mu_\phi(x)+\sigma_\phi(x)\odot\epsilon$ 连续采样, 并用 KL 将 posterior 对齐到已知 prior. VQ-VAE 编码时确定性地量化:
+$$
+z_e=E_\phi(x),\qquad
+k=\arg\min_j\|z_e-e_j\|_2^2,\qquad z_q=e_k.
+$$
+decoder 使用 straight-through value $\widetilde z=z_e+\operatorname{sg}(e_k-z_e)$. 训练时没有连续 posterior sampling. 点质量 posterior 配合 uniform code prior 时, KL 恒为 $\log K$, 因而 VQ-VAE 本身没有学到可直接采样的 prior.
+\paragraph{三项损失与 sg.} 最小化
+$$
+\mathcal L=-\log p_\theta(x\mid z_q)
++\|\operatorname{sg}(z_e)-e_k\|_2^2
++\beta\|z_e-\operatorname{sg}(e_k)\|_2^2.
+$$
+重构项经 STE 训练 decoder 和 encoder. codebook 项对 $z_e$ stop-gradient, 只把 $e_k$ 拉向 encoder 输出; commitment 项对 $e_k$ stop-gradient, 只约束 $z_e$ 靠近所选 code. 两种 stop-gradient 分开 codebook 与 encoder 的更新目标, 避免一起漂移; codebook 项也可用 EMA 更新替代.
+\paragraph{生成.} 将训练得到的 indices 展开为序列 $v$, 再拟合离散 prior:
+$$
+\mathcal L_{\mathrm{prior}}=-\sum_t\log p_\psi(v_t\mid v_{<t}).
+$$
+生成时从 $p_\psi$ 采样 indices, 查表得到 code vectors 后解码; 直接均匀采 code 通常无效. 因此它省去训练时 posterior sampling, 生成时仍需从第二阶段 prior 采样.
+\subsubsection*{cVAE 训练}
+\paragraph{有监督.} 对带标签样本 $(x,y)$, 将 $y$ 同时输入 encoder 和 decoder:
+$$
+\begin{aligned}
+q_\phi(z\mid x,y),\qquad &p_\theta(x\mid z,y),\\
+\mathcal L_c={}&-\mathbb E_q\log p_\theta(x\mid z,y)\\
+&+D_{\mathrm{KL}}(q_\phi(z\mid x,y)\|p(z\mid y)).
+\end{aligned}
+$$
+通常令 $p(z\mid y)=\mathcal N(0,I)$, 用 reparameterization 采样并最小化 $\mathcal L_c$.
+\paragraph{半监督.} 对无标签 $x$, 增加 classifier $q_\phi(y\mid x)$ 并对标签边缘化:
+$$
+\mathcal L_u(x)=\sum_yq_\phi(y\mid x)\mathcal L_c(x,y)
++D_{\mathrm{KL}}(q_\phi(y\mid x)\|p(y)).
+$$
+联合最小化有标签的 $\mathcal L_c$ 和无标签的 $\mathcal L_u$; 有标签样本还可加入分类项 $-\lambda\log q_\phi(y\mid x)$.
+\subsubsection*{cGAN 训练}
+\paragraph{有监督.} 条件同时输入生成器 $G(z,y)$ 和判别器 $D(x,y)\in(0,1)$, 使用配对真实样本优化:
+$$
+\min_G\max_D\ \mathbb E_{(x,y)\sim p_{data}}\log D(x,y)
++\mathbb E_{z,y}\log\bigl(1-D(G(z,y),y)\bigr).
+$$
+生成器也可使用 non-saturating loss $-\mathbb E_{z,y}\log D(G(z,y),y)$. 生成标签可从经验类别分布采样, 也可由用户指定.
+\paragraph{半监督.} 令 $D(x)\in\Delta^{K+1}$, 前 $K$ 类表示真实类别, 第 $K+1$ 类表示 fake. 有标签真实样本预测为 $y$, 无标签真实样本最大化 $\sum_{k=1}^KD_k(x)$, 生成样本预测为 fake. 生成器则希望 $G(z,y)$ 被判为指定真实类, 使无标签真实数据参与表征学习而不被当成 fake.
+\paragraph{模型 fingerprint.} 保存 secret challenge-response pairs; 若没有事前 commitment, 只能作为统计证据, 不能严格证明归属.
+\subsubsection*{GAN 训练与目标}
+\paragraph{极小极大目标.} 令 $z\sim p_z$, $x_g=G_\theta(z)$, $D_\phi(x)\in(0,1)$:
+$$
+\min_\theta\max_\phi\ 
+\mathbb E_{p_{data}}\log D_\phi(x)+\mathbb E_{p_z}\log(1-D_\phi(G_\theta(z))).
+$$
+\paragraph{交替训练.} 判别器最小化 BCE:
+$$
+\mathcal L_D=-\mathbb E_{p_{data}}\log D_\phi(x)
+-\mathbb E_{p_z}\log(1-D_\phi(\operatorname{sg}(G_\theta(z))))
+$$
+真实标签为 $1$, 生成标签为 $0$. 固定 $D$ 时, minimax generator loss 为
+$$
+\mathcal L_G^{\mathrm{sat}}=\mathbb E_{p_z}\log(1-D_\phi(G_\theta(z))),
+$$
+常用 non-saturating 替代目标为
+$$
+\mathcal L_G^{\mathrm{NS}}=-\mathbb E_{p_z}\log D_\phi(G_\theta(z)).
+$$
+G-step 不能 detach $G(z)$, 梯度需经过 $D$ 回传至 $G$; 但只由 generator optimizer 更新 $\theta$.
+\paragraph{最优判别器.} 令 $p_g$ 为 $G$ 诱导的分布. 固定 $G$ 时,
+$$
+V(D,G)=\int\left[p_{data}(x)\log D(x)+p_g(x)\log(1-D(x))\right]dx.
+$$
+对每个 $x$ 可独立最大化. 令 $d=D(x)$,
+$$
+\begin{aligned}
+f_x'(d)&=\frac{p_{data}(x)}d-\frac{p_g(x)}{1-d},\\
+f_x''(d)&=-\frac{p_{data}(x)}{d^2}-\frac{p_g(x)}{(1-d)^2}<0,
+\end{aligned}
+$$
+因此
+$$
+D^*(x)=\frac{p_{data}(x)}{p_{data}(x)+p_g(x)}.
+$$
+\paragraph{JS 等价性.} 令 $m=(p_{data}+p_g)/2$, 代入 $D^*$ 得
+$$
+\begin{aligned}
+V(D^*,G)&=\operatorname{KL}(p_{data}\|m)+\operatorname{KL}(p_g\|m)-2\log2\\
+&=-\log4+2\operatorname{JSD}(p_{data}\|p_g).
+\end{aligned}
+$$
+理想外层最小化在 $p_g=p_{data}$ 时达到平衡, 且 $D^*\equiv1/2$. non-saturating loss 有相同目标平衡点, 但不是 JS 散度目标.
+\paragraph{梯度饱和.} 令判别器 logit 为 $a=D_\phi'(G_\theta(z))$, $D=\sigma(a)$, 则
+$$
+\frac{\partial\log(1-D)}{\partial a}=-D,\qquad
+\frac{\partial[-\log D]}{\partial a}=D-1.
+$$
+当训练早期 $D(G(z))\approx0$ 时, saturating 梯度接近零; non-saturating 梯度约为 $-1$, 可提供更强的 $\nabla_\theta a$ 更新信号. WGAN 改用实值 1-Lipschitz critic:
+$$
+W_1(P_r,P_g)=\sup_{\|f\|_L\le1}\left(\mathbb E_{P_r}f-\mathbb E_{P_g}f\right).
+$$
+FID 比较 Inception feature 的 Gaussian 均值与协方差; Inception Score 为 $\exp\mathbb E_xD_{\mathrm{KL}}(p(y\mid x)\|p(y))$.
+\paragraph{MI 约束判别器.} 令 $S$ 表示 real/fake, $\widehat S\mid x\sim\operatorname{Bernoulli}(D_\phi(x))$. 对 balanced binary channel 且错误率对称, $70\%$ accuracy 给出 proxy $C=\log2-h_b(0.3)$. 可对判别器加入约束项:
+$$
+V_D=\mathbb E_{p_{data}}\log D_\phi(x)
++\mathbb E_{p_z}\log(1-D_\phi(G_\theta(z))),
+$$
+$$
+\max_\phi\ V_D-\lambda[I(S;\widehat S)-C]_+.
+$$
+在 balanced minibatch 上估计 joint frequencies, 更新 $\phi$ 及可选的乘子 $\lambda$, 再执行 non-saturating generator step.
+\paragraph{边界.} 普通 VAE 测试时加 mask 不会自动成为 inpainting 模型, 需 masked/conditional training.
+
+\subsection{Graph Neural Networks}
+\subsubsection*{Message Passing 与 GCN}
+\paragraph{定义.} A GNN separates message, permutation-invariant aggregation, and update:
+$$
+m_v=\bigoplus_{u\in\mathcal N(v)}\Psi(h_v,h_u,e_{uv}),\qquad
+h_v'=\Phi(h_v,m_v).
+$$
+Perceptron GNN 中, $\Psi(h_v,h_u)=W_{neigh}h_u$, 聚合为邻居求和, $\Phi(h_v,m)=\sigma(W_{self}h_v+m+b)$. 参数共享使模型参数量不随 node count 改变.
+\paragraph{复杂度.} $K$ 层 message passing 的典型代价为 $O(K|E|d)$, 省略 feature width 因子.
+\paragraph{GCN.} With row features $H\in\mathbb R^{n\times d}$,
+$$
+\begin{aligned}
+A_0&=A+I_n,&D_{ii}&=\sum_j(A_0)_{ij},\\
+\widehat A&=D^{-1/2}A_0D^{-1/2},&
+H'&=\sigma(\widehat AHW+\mathbf1_nb^T).
+\end{aligned}
+$$
+固定 graph-normalized weights 可视为 masked self-attention.
+\subsubsection*{CNN 的图表示}
+\paragraph{图构造.} Valid $3\times3$ convolution 可写成二部图 $V=V_{in}\mathbin{\dot\cup}V_{out}$, 分别有 $HW$ 个输入节点和 $(H-2)(W-2)$ 个输出节点. 每条边从输入 $v+\delta$ 指向输出 $v$, $\delta\in\{-1,0,1\}^2$, 边标签为 $W_\delta\in\mathbb R^{d_{out}\times d_{in}}$, 因而
+$$
+h'_v=\sigma\left(\sum_\delta W_\delta x_{v+\delta}+b\right),\qquad
+|E|=9(H-2)(W-2).
+$$
+边数为 $9(H-2)(W-2)$, sparse layer 代价为 $O(|E|d)$, 省略 feature width 因子. CNN 适合规则网格和 dense kernel; GNN 适合不规则关系边.
+
+\subsection{Diffusion Models}
+\subsubsection*{DDPM 与后验}
+\paragraph{正向过程.} 令 $0<\beta_t\le1$, $\alpha_t=1-\beta_t$, $\bar\alpha_t=\prod_{s=1}^{t}\alpha_s$, $\bar\alpha_0=1$. Markov chain 分解为
+$$
+\begin{aligned}
+q(x_{1:T}\mid x_0)&=\prod_{t=1}^Tq(x_t\mid x_{t-1}),\\
+q(x_t\mid x_{t-1})&=\mathcal N(\sqrt{\alpha_t}x_{t-1},\beta_tI).
+\end{aligned}
+$$
+因此 $x_t=\sqrt{\alpha_t}x_{t-1}+\sqrt{\beta_t}\epsilon_t$, 其中 $\epsilon_t$ 独立同分布于 $\mathcal N(0,I)$. Gaussian 递推仍为 Gaussian, 方差满足
+$$
+v_t=\alpha_tv_{t-1}+\beta_t=1-\bar\alpha_t,\qquad v_0=0.
+$$
+递推展开得闭式边缘分布:
+$$
+\begin{aligned}
+q(x_t\mid x_0)&=\mathcal N(\sqrt{\bar\alpha_t}x_0,(1-\bar\alpha_t)I),\\
+x_t&=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon,\qquad
+\epsilon\sim\mathcal N(0,I).
+\end{aligned}
+$$
+常用 noise-prediction 目标为
+$$
+\mathcal L_\epsilon=\mathbb E\|\epsilon-\epsilon_\theta(x_t,t)\|_2^2.
+$$
+\paragraph{已知数据的反向 posterior.} 由 Bayes rule 和正向 Markov 性质,
+$$
+q(x_{t-1}\mid x_t,x_0)\propto
+q(x_t\mid x_{t-1})q(x_{t-1}\mid x_0).
+$$
+将两个 Gaussian kernel 相乘并配方, 得
+$$
+q(x_{t-1}\mid x_t,x_0)=\mathcal N(\widetilde\mu_t,\widetilde\beta_tI),\qquad
+\widetilde\beta_t=\frac{\beta_t(1-\bar\alpha_{t-1})}{1-\bar\alpha_t},
+$$
+$$
+\widetilde\mu_t=
+\frac{\sqrt{\bar\alpha_{t-1}}\beta_t}{1-\bar\alpha_t}x_0+
+\frac{\sqrt{\alpha_t}(1-\bar\alpha_{t-1})}{1-\bar\alpha_t}x_t.
+$$
+等价地, $t\ge2$ 时 $\widetilde\beta_t^{-1}=\alpha_t/\beta_t+(1-\bar\alpha_{t-1})^{-1}$. $t=1$ 时, 条件于真实 $x_0$ 的 posterior 是点质量 $\delta_{x_0}$, 不等于 learned reverse kernel.
+\subsubsection*{Score Matching 与 SDE}
+\paragraph{目标.} Score $s(x)=\nabla_x\log p(x)$ 指向 log-density 增大的方向. Fisher score matching 最小化
+$$
+\mathbb E_{p_{data}}\left[
+\tfrac12\|s_\theta(x)\|_2^2+\operatorname{tr}(\nabla_xs_\theta(x))
+\right]+C.
+$$
+对 Gaussian 扰动 $\widetilde x=x+\sigma\epsilon$, denoising score matching 使用
+$$
+\mathcal L_{\mathrm{DSM}}
+=\tfrac12\mathbb E\left\|
+s_\theta(x+\sigma\epsilon,\sigma)+\frac{\epsilon}{\sigma}
+\right\|_2^2.
+$$
+\paragraph{采样.} Langevin dynamics 更新为
+$$
+x_{k+1}=x_k+\epsilon s_\theta(x_k)+\sqrt{2\epsilon}\xi_k,\qquad
+\xi_k\sim\mathcal N(0,I).
+$$
+训练覆盖递减的 $\sigma$ levels, 再用 annealed Langevin dynamics 从大噪声逐级采样到小噪声. 连续 noising 可写成 $dx=f(x,t)dt+g(t)dw_t$; reverse-time integration 加入 score correction $-g(t)^2s_t(x)$.
+\paragraph{Latent diffusion.} 先将高维输入编码到低维 latent, 在 latent 中执行 diffusion/denoising, 最后解码. 这样减少主迭代成本, 但 encoder/decoder 也属于模型流程.
+\subsubsection*{SDE 与 Rectified Flow}
+\paragraph{公式.} Score 为 $s_t(x)=\nabla_x\log p_t(x)$, 且
+$$
+dx=f(x,t)dt+g(t)dw_t,\qquad
+\mathcal L_{DSM}=\tfrac12\mathbb E\left\|s_\theta(x+\sigma\epsilon,\sigma)+\frac{\epsilon}{\sigma}\right\|_2^2.
+$$
+Reverse-time SDE 在反向积分时加入 $-g(t)^2s_t(x)$. Rectified Flow 使用
+$$
+x_t=(1-t)x+tz,\qquad v^*=z-x,\qquad
+\mathcal L_{RF}=\mathbb E\|v_\theta(x_t,t)-v^*\|_2^2.
+$$
+CNF 使用 $d\log p(z_t)/dt=-\operatorname{tr}(\partial f/\partial z_t)$, 可用 Hutchinson 估计 trace; 这与 Rectified Flow 的 velocity matching 不同.
+\subsubsection*{Classifier Guidance 与 CFG}
+\paragraph{条件反向与 score.} 在图 $y\to x_0\to\cdots\to x_t\to x_{t+1}$ 中, $y\perp x_{t+1}\mid x_t$. 因此
+$$
+\begin{aligned}
+p(x_t\mid x_{t+1},y)
+&=\frac{p(x_t,x_{t+1},y)}{p(x_{t+1},y)}\\
+&=\frac{p(x_t\mid x_{t+1})p(y\mid x_t)}
+{p(y\mid x_{t+1})}\\
+&\propto p_\theta(x_t\mid x_{t+1})p_\phi(y\mid x_t,t).
+\end{aligned}
+$$
+对 noisy-data marginal 有 $p_t(x_t\mid y)\propto p_t(x_t)p_\phi(y\mid x_t,t)$, 所以
+$$
+s_{\mathrm{cond}}=s_t+\lambda g_\phi,\qquad
+g_\phi=\nabla_{x_t}\log p_\phi(y\mid x_t,t).
+$$
+If $s_t=-\epsilon_\theta/\sigma_t$, then $\widehat\epsilon=\epsilon_\theta-\lambda\sigma_tg_\phi$. CFG uses
+$$
+s_{\mathrm{CFG}}=s_\varnothing+w(s_y-s_\varnothing),\qquad
+\widehat\epsilon_{\mathrm{CFG}}=\epsilon_\varnothing+w(\epsilon_y-\epsilon_\varnothing),
+$$
+其中 $w=0$ 表示 unconditional, $w=1$ 表示 conditional. Rectified-flow CFG 使用同一约定 $v_{\mathrm{CFG}}=v_\varnothing+w(v_y-v_\varnothing)$.
+\paragraph{Gaussian shift.} 令 $p_\theta(x_t\mid x_{t+1})=\mathcal N(\mu,\Sigma)$, $\ell(x)=\log p_\phi(y\mid x,t)$, $\delta=x-\mu$, $g=\nabla\ell(\mu)$. 假设在 $\|z-\mu\|<\delta_0$ 内有 $\|\nabla^2\ell(z)\|\le k\|\Sigma^{-1}\|$. Taylor 展开得
+$$
+\ell(x)=\ell(\mu)+g^T\delta+e,\qquad
+e=\tfrac12\delta^T\nabla^2\ell(\xi)\delta.
+$$
+故 $|e|\le\tfrac{k}{2}\|\Sigma^{-1}\|\|\delta\|^2\le k\|\Sigma^{-1}\|\|\delta\|^2$. Hessian 上界是额外假设, 不能仅由 $\|\Sigma\|$ 小推出. 对 guidance scale $\lambda$ 配方:
+$$
+-\tfrac12\delta^T\Sigma^{-1}\delta+\lambda g^T\delta
+=-\tfrac12(\delta-\lambda\Sigma g)^T\Sigma^{-1}(\delta-\lambda\Sigma g)
++\tfrac{\lambda^2}{2}g^T\Sigma g.
+$$
+因此 guided reverse step 局部近似为 $\mathcal N(\mu+\lambda\Sigma g,\Sigma)$; 若 gradient 为 row vector, 均值偏移写作 $\mu+\lambda g\Sigma$.
+\paragraph{指导目标.} Classifier guidance 的 scale $\lambda$ 对应目标分布
+$$
+\widehat p_{t,\lambda}(x_t\mid y)
+\propto p_t(x_t)p_t(y\mid x_t)^\lambda;
+$$
+$\lambda=1$ 对应理想 classifier posterior; 增大 $\lambda$ 会加强条件但增加分布偏移. Classifier-free guidance 不需独立 classifier, 训练 null/condition 两个分支后插值 score 或 noise prediction.
+\begin{itemize}
+  \item \textbf{无条件基准:} $s_{\mathrm{CFG}}=s_\varnothing+w(s_y-s_\varnothing)$, $w=0$ 无条件, $w=1$ 条件.
+  \item \textbf{条件基准:} $s_y+u(s_y-s_\varnothing)$ 与前式对应 $u=w-1$; 两种 scale 记号不能混用.
+\end{itemize}
+\subsubsection*{反向模型与目标}
+\paragraph{连续模型.} 生成过程的 reverse chain 为
+$$
+\begin{aligned}
+p_\theta(x_{0:T})&=p(x_T)\prod_{t=1}^{T}p_\theta(x_{t-1}\mid x_t),\\
+p_\theta(x_{t-1}\mid x_t)&=\mathcal N(\mu_\theta(x_t,t),\Sigma_\theta(x_t,t)).
+\end{aligned}
+$$
+采样 learned chain 时不使用 $x_0$; 闭式 $q(x_{t-1}\mid x_t,x_0)$ 仅用于训练 posterior. Noise 与 score parameterization 满足
+$$
+s_\theta(x_t,t)\approx
+-\frac{\epsilon_\theta(x_t,t)}{\sqrt{1-\bar\alpha_t}}.
+$$
+\paragraph{目标区别.} DDPM 优化 ELBO 或 noise-prediction surrogate; flow 计算 exact density, score model 学习 $\nabla_x\log p(x)$, Rectified Flow 学习 velocity. 这些目标不能混为一谈.
+\subsubsection*{采样与条件生成流程}
+\begin{enumerate}
+  \item \textbf{Initialize:} 从 terminal Gaussian prior 采样 $x_T$.
+  \item \textbf{Reverse:} 对 $t=T,\ldots,1$, 计算 denoiser/score, 构造 reverse mean 并采样 $x_{t-1}$.
+  \item \textbf{Condition:} 在每个 noise level 加入 classifier guidance 或 CFG, 并固定 scale 记号.
+  \item \textbf{Decode:} latent diffusion 最后将 latent 解码回数据空间.
+\end{enumerate}
+\paragraph{条件假设.} Classifier guidance 要求 noisy classifier $p_\phi(y\mid x_t,t)$ 可微且足够平滑. Gaussian 均值偏移 $\mu+\lambda\Sigma g$ 还依赖上述局部 Hessian 上界, 不能只由协方差较小推出.
+\subsubsection*{DDPM 变分目标}
+\paragraph{分解.} 固定 forward process $q$ 和 learned reverse kernels $p_\theta$ 后,
+$$
+\begin{aligned}
+\mathcal L_{\mathrm{ELBO}}
+&=\mathbb E_q\left[-\log p_\theta(x_0\mid x_1)\right]\\
+&\quad+\sum_{t=2}^{T}\mathbb E_q
+D_{\mathrm{KL}}\!\left(q(x_{t-1}\mid x_t,x_0)
+\middle\|p_\theta(x_{t-1}\mid x_t)\right)\\
+&\quad+\mathbb E_qD_{\mathrm{KL}}\!\left(
+q(x_T\mid x_0)\middle\|p(x_T)\right).
+\end{aligned}
+$$
+首项重构数据, 中间项拟合各 reverse transition, 末项使 terminal distribution 接近 prior. 常用 epsilon-prediction loss 是这些 Gaussian KL 项的加权简化.
+\paragraph{参数化.} 由 $\epsilon_\theta$ 可恢复 $\widehat x_0=(x_t-\sqrt{1-\bar\alpha_t}\epsilon_\theta(x_t,t))/\sqrt{\bar\alpha_t}$ 并代入 posterior mean. 改为预测 $x_0$, $\epsilon$ 或 velocity 不会改变 forward chain.
+\CheatModuleEnd
+\end{document}

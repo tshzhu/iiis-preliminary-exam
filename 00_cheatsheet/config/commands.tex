@@ -1,0 +1,25 @@
+% Document-level commands and environments
+\newenvironment{cheatsheet}
+  {\begin{multicols*}{4}\raggedcolumns\normalsize}
+  {\end{multicols*}}
+
+\newcommand{\term}[1]{\textbf{#1}}
+\newcommand{\accenttext}[1]{{\color{CheatAccentBlue}#1}}
+
+% Semantic markers adapted from the reference exam cheatsheets.
+\newcommand{\examtag}[1]{\textcolor{CheatExamRed}{\textbf{\ensuremath{\blacktriangleright}\,#1}}}
+\newcommand{\derivtag}[1]{\textcolor{CheatDerivGreen}{\textbf{Deriv:} #1}}
+\newcommand{\cnnotetag}[1]{\textcolor{CheatNoteGray}{#1}}
+\newcommand{\beyondtag}[1]{\textcolor{CheatBeyondPurple}{\textbf{\ensuremath{\oplus}\,#1}}}
+
+\newcommand{\divider}{%
+  \par\vspace{1pt}%
+  {\color{CheatDividerGray}\hrule height 0.5pt width \linewidth}%
+  \vspace{1pt}%
+}
+\newcommand{\rowline}{\specialrule{0.12pt}{0pt}{0pt}}
+
+\newcommand{\m}[1]{{\CheatInlineMathFont\(#1\)}}
+\newcommand{\tightmath}[1]{\m{#1}}
+
+\newcommand{\diff}{\mathop{}\!\mathrm{d}}

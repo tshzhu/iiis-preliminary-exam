@@ -1,0 +1,847 @@
+% !TEX program = xelatex
+% Basic Algorithms exam cheatsheet.
+\documentclass[../00_cheatsheet/cheatsheet.tex]{subfiles}
+\begin{document}
+\CheatModuleBegin
+
+\section{02 Basic Algorithms}
+
+\subsection{Complexity}
+\subsubsection*{主定理}
+\paragraph{主定理.}对 $T(n)=aT(n/b)+f(n)$, 设 $a\ge1$, $b>1$, $f$ 渐近非负, 且 $p=\log_b a$. 复杂度由 $f(n)$ 相对 $n^p$ 的增长决定, 以下渐近条件均指充分大的 $n$:
+\[
+\boxed{\begin{array}{ll}
+T(n)=\Theta(n^p), & f(n)=O(n^{p-\varepsilon}),\\
+T(n)=\Theta(n^p\log n), & f(n)=\Theta(n^p),\\
+T(n)=\Theta(f(n)), & \substack{f(n)=\Omega(n^{p+\varepsilon}),\\ af(n/b)\le cf(n),\ c<1.}
+\end{array}}
+\]
+\paragraph{使用条件.}第三种情况必须同时满足正则条件, 只有 $f(n)$ 的渐近下界还不够. 建模时先确定子问题个数、子问题规模和非递归代价. 若子问题规模不是 $n/b$, 可改变量或用递归树; 例如令 $S(m)=T(2^m)$, 则 $T(n)=2T(\sqrt n)+\log n$ 化为 $S(m)=2S(m/2)+m=\Theta(m\log m)$, 所以 $T(n)=\Theta(\log n\log\log n)$.
+
+\subsubsection*{计算复杂性}
+\paragraph{概念.}A decision problem is in $P$ if a deterministic algorithm solves every instance in time polynomial in its input bit length. It is in $NP$ iff there is a deterministic verifier $V$ running in polynomial time such that $x$ is a yes-instance iff there exists a certificate $y$ with length polynomial in the input bit length and $V(x,y)=1$; thus every yes-instance has such a certificate and no-instance has none. Equivalently, a nondeterministic polynomial-time machine accepts exactly the yes-instances; no polynomial-time algorithm is required to find the certificate.
+\begin{itemize}
+  \item $NP$-hard means every problem in $NP$ reduces to it in polynomial time. It need not itself be in $NP$ or even be a decision problem.
+  \item $NP$-complete means both in $NP$ and $NP$-hard. To prove a new problem $X$ $NP$-complete, prove $X\in NP$ and give a polynomial reduction from a known $NP$-complete problem to $X$.
+  \item A polynomial many-one reduction preserves the yes/no answer: $A\le_p B$ means there is a polynomial-time computable map $f$ such that $x\in A\iff f(x)\in B$; a solver for $B$ therefore solves $A$. If any $NP$-complete problem is in $P$, then $P=NP$.
+\end{itemize}
+
+\subsection{Sorting}
+\subsubsection*{五种排序的比较}
+\paragraph{复杂度.}比较五种排序的最好/平均/最坏时间、辅助空间、稳定性与原地性:
+\begin{itemize}
+  \item \textbf{Bubble:} 加 early stop 时最好 $\Theta(n)$; 平均/最坏 $\Theta(n^2)$; $O(1)$ 空间; stable, in-place.
+  \item \textbf{Insertion:} 最好 $\Theta(n)$; 平均/最坏 $\Theta(n^2)$, 也可写成 $\Theta(n+I)$, 其中 $I$ 为 inversions; $O(1)$ 空间; stable, in-place.
+  \item \textbf{Merge:} 各种输入下均为 $\Theta(n\log n)$; $\Theta(n)$ 空间; stable, not in-place.
+  \item \textbf{Heap:} 各种输入下均为 $\Theta(n\log n)$; $O(1)$ 空间; unstable, in-place.
+  \item \textbf{Quick:} 三路划分且所有 key 相等时最好 $\Theta(n)$; 随机 pivot 的期望时间 $O(n\log n)$; 最坏 $\Theta(n^2)$; 优化递归栈 $O(\log n)$; unstable, in-place.
+  \item Stability 保留相等 key 的原有顺序. In-place 表示辅助数组空间为 $O(1)$, 递归栈需另计. Comparison sorting 的最坏时间下界为 $\Omega(n\log n)$.
+\end{itemize}
+
+\subsubsection*{归并排序}
+\paragraph{算法.}将数组分成两半并递归排序, 再合并两个有序段. key 相等时先取左段元素以保持 stable.
+\[
+\begin{array}{l}
+\textsc{MergeSort}(A,l,r):\quad\text{if }l\ge r\text{ return}\\
+\quad m=\lfloor(l+r)/2\rfloor;\ \textsc{MergeSort}(A,l,m)\\
+\quad\textsc{MergeSort}(A,m+1,r);\ \textsc{Merge}(A,l,m,r)\\
+\textsc{Merge}(A,l,m,r):\quad i=l;\ j=m+1;\ B=\emptyset\\
+\quad\text{while }i\le m\text{ and }j\le r:\\
+\qquad\text{if }A[i]\le A[j]:\ B\gets B\mathbin{+!!+}[A[i]];\ i\gets i+1\\
+\qquad\text{else}:\ B\gets B\mathbin{+!!+}[A[j]];\ j\gets j+1\\
+\quad\text{append remaining left or right range to }B\\
+\quad A[l:r]\gets B
+\end{array}
+\]
+\paragraph{复杂度.}递推为 $T(n)=2T(n/2)+\Theta(n)=\Theta(n\log n)$, 与输入分布无关. 合并需 $\Theta(n)$ 临时空间. Merge invariant: 输出前缀始终包含两个输入段中当前最小的元素.
+\paragraph{应用: 逆序对.}若 $i<j$ 且 $A_i>A_j$, 则 $(i,j)$ 是一个 inversion. 合并左右有序段时, 每当先输出右段元素, 就把左段尚未输出的元素个数加到计数中; 这些恰为跨段逆序对. 因此递归计数并合并即可在 $O(n\log n)$ 时间和 $O(n)$ 辅助空间内求出总数.
+
+\subsubsection*{快速排序}
+\paragraph{算法.}Choose a uniform random pivot, copy its key $x$, move it to the range, and use a three-way partition. The returned boundaries $(q,t)$ satisfy $A[l:q-1]<x$, $A[q:t]=x$, and $A[t+1:r]>x$. Recurse on the smaller strict block and process the larger strict block in the same call.
+\[
+\begin{array}{l}
+\textsc{QuickSort}(A,l,r):\quad\text{while }l<r:\\
+\quad p\gets\mathrm{rand}(l,r);\ x\gets A[p];\ \textsc{swap}(A[p],A[r])\\
+\quad(q,t)\gets\textsc{Partition3}(A,l,r,x)\\
+\quad\text{if }q-l<r-t:\\
+\qquad\textsc{QuickSort}(A,l,q-1);\ l\gets t+1\\
+\quad\text{else}:\\
+\qquad\textsc{QuickSort}(A,t+1,r);\ r\gets q-1\\
+\textsc{Partition3}(A,l,r,x):\quad i\gets l;\ j\gets l;\ k\gets r\\
+\quad\text{while }j\le k:\\
+\qquad\text{if }A[j]<x:\ \textsc{swap}(A[i],A[j])\\
+\qquad\quad i\gets i+1;\ j\gets j+1\\
+\qquad\text{else if }A[j]=x:\ j\gets j+1\\
+\qquad\text{else}:\ \textsc{swap}(A[j],A[k]);\\
+\qquad\quad k\gets k-1\\
+\quad\text{return }(i,k)
+\end{array}
+\]
+\paragraph{复杂度.}Partition 每轮耗时 $\Theta(n)$. 平衡划分总时间为 $\Theta(n\log n)$; 每次都选到极端 pivot 时为最坏 $\Theta(n^2)$. 均匀随机 pivot 的期望时间为 $O(n\log n)$. 递归较小一侧、循环处理较大一侧可将最坏递归栈控制在 $O(\log n)$; 所有 key 相等时一次线性 partition 即完成.
+
+\subsubsection*{堆排序}
+\paragraph{堆性质.}Use a 1-based max-heap: the tree is complete and $A[\mathrm{parent}(i)]\ge A[i]$, with $\mathrm{left}(i)=2i$ and $\mathrm{right}(i)=2i+1$. \texttt{MAX-HEAPIFY} assumes both child subtrees are heaps and restores the property below $i$.
+\[
+\begin{array}{l}
+\textsc{MaxHeapify}(A,i,h):\quad l\gets2i;\ r\gets2i+1;\ q\gets i\\
+\quad\text{if }l\le h\text{ and }A[l]>A[q]:\ q\gets l\\
+\quad\text{if }r\le h\text{ and }A[r]>A[q]:\ q\gets r\\
+\quad\text{if }q\ne i:\ \textsc{swap}(A[i],A[q]);\ \textsc{MaxHeapify}(A,q,h)\\
+\textsc{BuildMaxHeap}(A):\quad\text{for }i=\lfloor n/2\rfloor\text{ downto }1:\\
+\quad\textsc{MaxHeapify}(A,i,n)\\
+\textsc{HeapSort}(A):\quad\textsc{BuildMaxHeap}(A)\\
+\quad\text{for }e=n\text{ downto }2:\ \textsc{swap}(A[1],A[e])\\
+\qquad\textsc{MaxHeapify}(A,1,e-1)
+\end{array}
+\]
+\paragraph{复杂度.}Heapify 为 $O(\log n)$, bottom-up build 为 $O(n)$, 重复 extract 得总时间 $\Theta(n\log n)$. Heap sort 使用 $O(1)$ 辅助空间且不 stable. Priority queue 的 \texttt{peek} 为 $O(1)$, \texttt{insert}, \texttt{extract-max}, \texttt{decrease-key} 为 $O(\log n)$.
+
+\subsection{Basic Data Structures}
+\subsubsection*{数组与动态数组}
+\paragraph{操作.}An array stores elements contiguously. 因而 indexed access 为 $O(1)$; 中间插入/删除需移动后缀, 时间为 $O(n)$. Dynamic array 每次扩容为原容量两倍时, append 摊还 $O(1)$, 但单次 resize 需复制 $\Theta(n)$ 个元素.
+
+\subsubsection*{链表}
+\paragraph{操作.}A linked list stores a value and a pointer in each node. Search 与 indexed access 需 $O(n)$; 已知目标节点和前驱时, 插入/删除为 $O(1)$, 否则查找位置仍需 $O(n)$.
+
+\subsubsection*{栈与队列}
+\begin{itemize}
+  \item \textbf{Stack:} LIFO. \texttt{push} and \texttt{pop} are $O(1)$ with an array or linked list. It models DFS, recursion, and parenthesis matching.
+  \item \textbf{Queue:} FIFO. \texttt{enqueue} and \texttt{dequeue} are $O(1)$ with a circular array or a linked list carrying a tail pointer. It stores the BFS frontier in nondecreasing distance order.
+\end{itemize}
+
+\subsubsection*{堆与优先队列}
+\paragraph{定义.}A heap is a complete binary tree with a local order property. In a min-heap each parent is at most its children; in a max-heap each parent is at least its children. With 1-based indexing, $\mathrm{parent}(i)=\lfloor i/2\rfloor$, $\mathrm{left}(i)=2i$, and $\mathrm{right}(i)=2i+1$.
+\paragraph{复杂度.}\texttt{peek} 为 $O(1)$, \texttt{insert}, \texttt{extract-min/max}, \texttt{decrease-key} 为 $O(\log n)$, bottom-up \texttt{build-heap} 为 $O(n)$. Dijkstra 和 Prim 使用 min-priority queue; 若无辅助索引, 在 heap 中任意查找不是 $O(\log n)$.
+
+\subsubsection*{二叉搜索树}
+\paragraph{定义.}A BST has every key in the left subtree less than the node key and every key in the right subtree greater than it, with a stated duplicate policy. Inorder traversal therefore outputs the keys in sorted order.
+\paragraph{操作.}Search、insertion、deletion 的时间均为 $O(h)$, 其中 $h$ 是树高. 平衡树为 $O(\log n)$, skewed tree 为 $\Theta(n)$. 删除有两个 children 的节点时, 用 inorder successor 或 predecessor 替换其 key, 再删除替换节点.
+
+\subsubsection*{并查集 Union-Find}
+\paragraph{结构.}A forest of parent pointers represents disjoint sets. \texttt{Find} returns the root representative and compresses every visited path. \texttt{Union} links the smaller-rank root below the larger-rank root and increases the rank only when the ranks tie.
+\[
+\begin{array}{l}
+\textsc{MakeSet}(x):\quad parent[x]\gets x;\ rank[x]\gets0\\
+\textsc{Find}(x):\quad\text{if }parent[x]\ne x:\\
+\quad parent[x]\gets\textsc{Find}(parent[x]);\quad\text{return }parent[x]\\
+\textsc{Union}(x,y):\quad r_x\gets\textsc{Find}(x);\ r_y\gets\textsc{Find}(y)\\
+\quad\text{if }r_x=r_y:\ \text{return}\\
+\quad\text{if }rank[r_x]<rank[r_y]:\ \text{swap }r_x,r_y\\
+\quad parent[r_y]\gets r_x\\
+\quad\text{if }rank[r_x]=rank[r_y]:\ rank[r_x]\gets rank[r_x]+1
+\end{array}
+\]
+\paragraph{复杂度.}对 $n$ 个元素执行 $m$ 次操作, union by rank 加 path compression 的总时间为 $O(m\,\alpha(n))$, 摊还每次 $O(\alpha(n))$, 其中 $\alpha$ 是 inverse Ackermann function.
+
+\subsubsection*{无根树与 Prufer 序列}
+\paragraph{编码.}对标号树反复删除当前编号最小的 leaf, 将其唯一邻点写入 Prufer sequence 并更新邻点度数. 删除 $n-2$ 个 leaf 后停止, 序列长度为 $n-2$.
+\paragraph{解码.}初始化 $\deg(v)=1+\operatorname{count}(v)$, 用 min-heap 维护 degree-one labels. 逐个读取代码符号 $v$, 取出编号最小的 leaf $u$, 输出边 $(u,v)$ 并更新两端度数; 若 $v$ 变为 leaf, 将其加入 heap. 处理完序列后连接剩余两点. 固定的最小 leaf 规则使编码与解码互逆; min-heap 实现时间为 $O(n\log n)$, 空间为 $O(n)$. $n\ge2$ 时 Cayley's formula 给出 $n^{n-2}$ 棵标号树.
+
+\subsubsection*{二叉树遍历重建}
+\paragraph{唯一性.}节点 key 互异时, preorder + inorder 唯一确定二叉树, inorder + postorder 也唯一. key 重复时 inorder 分割不唯一. preorder + postorder 通常不能唯一确定, 因为只有一个 child 的节点可把 child 放在左侧或右侧.
+\begin{itemize}
+  \item \textbf{Preorder plus inorder:} preorder 首项为 root. 在 inorder 中定位它, 左侧为 left subtree, 右侧为 right subtree, 再递归处理对应区间.
+  \item \textbf{Inorder plus postorder:} postorder 末项为 root. 在 inorder 中定位后, 按 left subtree 大小切分 postorder, 再递归处理左右区间.
+\end{itemize}
+\paragraph{复杂度.}先为 inorder 建 key-to-index map, 每个节点处理一次, 重建时间为 $O(n)$; map 与递归栈共需 $O(n)$ 空间. 若每次线性查找 root, 时间会退化到 $O(n^2)$.
+
+\subsection{Basic Graph Problems}
+\subsubsection*{图表示复杂度}
+\begin{itemize}
+  \item \textbf{Adjacency list:} 空间 $O(V+E)$, 全图遍历时间 $O(V+E)$, 适合 sparse graphs.
+  \item \textbf{Adjacency matrix:} 空间 $O(V^2)$, edge lookup 为 $O(1)$, 全图扫描为 $O(V^2)$, 适合 dense graphs.
+\end{itemize}
+
+\subsubsection*{广度优先搜索 BFS}
+\paragraph{算法.}BFS explores vertices by nondecreasing distance from a source. The first discovery of $v$ in an unweighted graph fixes its shortest edge-count distance and predecessor.
+\[
+\begin{array}{l}
+\textsc{BFS}(G,s):\quad\text{for }v\in V:\ color[v]\gets\mathrm{WHITE}\\
+\quad d[v]\gets+\infty;\ pred[v]\gets\bot\quad(\forall v\in V)\\
+\quad color[s]\gets\mathrm{GRAY};\ d[s]\gets0;\ Q\gets[s]\\
+\quad\text{while }Q\ne\emptyset:\ u\gets\textsc{Dequeue}(Q)\\
+\qquad\text{for each }v\in Adj[u]:\ \text{if }color[v]=\mathrm{WHITE}:\\
+\qquad\quad color[v]\gets\mathrm{GRAY};\ d[v]\gets d[u]+1;\ pred[v]\gets u\\
+\qquad\quad\textsc{Enqueue}(Q,v)\\
+\qquad color[u]\gets\mathrm{BLACK}
+\end{array}
+\]
+\paragraph{复杂度.}使用 adjacency list 时, 每个顶点入队一次、每条边扫描一次, 时间为 $O(V+E)$, 辅助空间为 $O(V)$. 若目标可达, 沿 predecessor chain 可恢复最短路.
+
+\subsubsection*{深度优先搜索 DFS}
+\paragraph{算法.}DFS follows one path recursively and backtracks. Discovery and finish times classify edges and support cycle and ordering arguments.
+\[
+\begin{array}{l}
+\textsc{DFS}(G):\quad time\gets0;\ \text{initialize all colors WHITE}\\
+\quad\text{for }v\in V:\ \text{if }color[v]=\mathrm{WHITE}:\ \textsc{Visit}(v)\\
+\textsc{Visit}(u):\quad color[u]\gets\mathrm{GRAY};\ time\gets time+1\\
+\quad d[u]\gets time;\ \text{scan each }v\in Adj[u]\\
+\qquad\text{if }color[v]=\mathrm{WHITE}:\ pred[v]\gets u;\ \textsc{Visit}(v)\\
+\quad color[u]\gets\mathrm{BLACK};\ time\gets time+1;\ f[u]\gets time
+\end{array}
+\]
+\paragraph{性质.}使用 adjacency list 时, DFS 时间为 $O(V+E)$, 辅助空间为 $O(V)$. White-path theorem: 在 $u$ 被发现时, $v$ 是 $u$ 的后代当且仅当存在一条 $u\to v$ 路径, 且除 $u$ 外的路径顶点均为 white.
+
+\subsubsection*{无向图连通分量}
+\paragraph{算法.}对每个未访问顶点启动 BFS 或 DFS, 并将本次可达的顶点赋予同一 component ID. 总时间为 $O(V+E)$.
+
+\subsubsection*{DAG 与拓扑序}
+\paragraph{定义.}A directed acyclic graph has no directed cycle. A topological order is a permutation in which every directed edge $u\to v$ points forward. It exists exactly for DAGs and supports dynamic programming over vertices.
+\paragraph{Kahn 算法.}
+\[
+\begin{array}{l}
+\textsc{Kahn}(G):\quad\text{compute all indegrees};\ L\gets[\ ]\\
+\quad Q\gets\{v:indeg[v]=0\}\\
+\quad\text{while }Q\ne\emptyset:\ u\gets\textsc{Remove}(Q);\ \text{append }u\text{ to }L\\
+\qquad\text{for each }v\in Adj[u]:\ indeg[v]\gets indeg[v]-1\\
+\qquad\quad\text{if }indeg[v]=0:\ \text{add }v\text{ to }Q\\
+\quad\text{if }|L|<|V|\text{ return CYCLE};\quad\text{return }L
+\end{array}
+\]
+\paragraph{复杂度.}使用 adjacency list 时, Kahn 算法时间为 $O(V+E)$, 辅助空间为 $O(V)$. DFS 也可按 finish time 递减排序得到拓扑序; 遇到 back edge 则证明图中有环.
+
+\subsubsection*{Euler 条件}
+\paragraph{无向图条件.}忽略 isolated vertices 后, 图连通且每个顶点度数为偶数, 当且仅当存在 Euler circuit. 存在 Euler trail 当且仅当图连通且奇度顶点数为 $0$ 或 $2$; 分别对应 circuit 和 open trail.
+\paragraph{有向图条件.}忽略零度顶点后, 所有顶点入度等于出度且这些顶点位于同一 strongly connected component, 当且仅当存在 Euler circuit. 存在从 $s$ 到 $t$ 的 Euler trail 当且仅当 $outdeg(s)=indeg(s)+1$, $indeg(t)=outdeg(t)+1$, 其余顶点入出度相等, 且非零度顶点在底层无向图中连通. circuit 是所有顶点平衡的特殊情形.
+
+\subsubsection*{Hierholzer 算法}
+\paragraph{算法.}Start at a valid vertex, consume unused incident edges until the current walk closes or the trail endpoint is reached. Whenever the current stack contains a vertex with unused edges, continue from it; when a vertex has no unused edge, pop it into the answer. Reverse the popped list. Edge IDs are required for parallel edges and undirected edges.
+\[
+\begin{array}{l}
+\textsc{Hierholzer}(G,s):\quad stack\gets[s];\ tour\gets[\ ]\\
+\quad\text{while }stack\ne\emptyset:\ u\gets\text{top}(stack)\\
+\qquad\text{if an unused edge }(u,v)\text{ exists}:\\
+\qquad\quad\text{mark it used; push }v\text{ onto }stack\\
+\qquad\text{else}:\ \text{pop }u\text{ and append }u\text{ to }tour\\
+\quad\text{return reverse}(tour)
+\end{array}
+\]
+\paragraph{复杂度.}每条边只标记一次, 每个顶点入栈/出栈常数次, 故时间和空间均为 $O(V+E)$. 运行构造前须满足相应的度数与连通条件.
+
+\subsection{Minimum Spanning Tree}
+\subsubsection*{MST 定义}
+\paragraph{定义.}For a connected weighted undirected graph, a spanning tree is connected, acyclic, and has $V-1$ edges. A minimum spanning tree (MST) minimizes the sum of edge weights. If the graph is disconnected, no spanning tree exists; the corresponding minimum spanning forest contains an MST of each connected component and has $V-c$ edges, where $c$ is the number of components.
+
+\subsubsection*{割性质}
+\paragraph{割性质.}对任意 cut $(S,V\setminus S)$, 最轻 crossing edge 是 safe edge, 即至少属于某棵 MST. 若最轻边唯一, 则它属于每棵 MST; 有并列时不能断言每条最轻边都在每棵 MST 中.
+
+\subsubsection*{环性质}
+\paragraph{环性质.}对任意 cycle, 至少存在一棵 MST 不含其中一条最重边. 若最重边唯一, 则任何 MST 都不含它; 有并列时结论是存在性, 某条并列最重边仍可能属于 MST.
+
+\subsubsection*{Prim 算法}
+\paragraph{算法.}Prim grows one tree from a chosen root. For every vertex outside the current forest, \texttt{key[v]} is the cheapest edge connecting it to the forest, and \texttt{parent[v]} records that edge. Restart with a new root when the input is disconnected.
+\[
+\begin{array}{l}
+\textsc{PrimForest}(G):\quad\text{initialize }key=+\infty,\ parent=\bot\\
+\quad inT[v]\gets\mathrm{false}\ (\forall v);\ F\gets\emptyset;\ Q\gets\emptyset\\
+\quad\text{for each }r\in V:\ \text{if }\neg inT[r]:\\
+\qquad key[r]\gets0;\ \textsc{Insert}(Q,r)\\
+\qquad\text{while }Q\ne\emptyset:\ u\gets\textsc{ExtractMin}(Q)\\
+\qquad\quad\text{if }inT[u]\text{ then continue};\ inT[u]\gets\mathrm{true}\\
+\qquad\quad\text{if }parent[u]\ne\bot:\ \text{add }(parent[u],u)\text{ to }F\\
+\qquad\quad\text{for each neighbor }v\text{ of }u:\\
+\qquad\qquad\text{if }\neg inT[v]\text{ and }w(u,v)<key[v]:\\
+\qquad\qquad\quad key[v]\gets w(u,v)\\
+\qquad\qquad\quad parent[v]\gets u\\
+\qquad\qquad\quad\textsc{DecreaseKeyOrInsert}(Q,v,key[v])\\
+\quad\text{return }F
+\end{array}
+\]
+\paragraph{复杂度.}Adjacency list 加 binary min-heap 时, Prim 时间为 $O(E\log V)$, 空间为 $O(V+E)$. Adjacency matrix 加数组实现时, 时间为 $O(V^2)$. 输入不连通时得到 minimum spanning forest.
+
+\subsubsection*{Kruskal 算法}
+\paragraph{算法.}Sort all edges by nondecreasing weight. Scan them in that order and add an edge exactly when its endpoints are currently in different Union-Find sets. Such an edge does not create a cycle.
+\[
+\begin{array}{l}
+\textsc{Kruskal}(G):\quad F\gets\emptyset;\ \text{MakeSet}(v)\text{ for every }v\in V\\
+\quad\text{sort }E\text{ by nondecreasing }w(e)\\
+\quad\text{for each }e=(u,v)\text{ in sorted order}:\\
+\qquad\text{if }\textsc{Find}(u)\ne\textsc{Find}(v):\ \text{add }e\text{ to }F;\ \textsc{Union}(u,v)\\
+\qquad\quad\text{if connected and }|F|=V-1\text{ then stop}\\
+\quad\text{return }F
+\end{array}
+\]
+\paragraph{复杂度.}排序耗时 $O(E\log E)$; Union-Find 的总开销为 $O(E\alpha(V))$, 故总时间为 $O(E\log E)$, 空间为 $O(V+E)$. 输入不连通时扫描所有边得到 minimum spanning forest; 连通时选满 $V-1$ 条边即可停止.
+
+\subsection{Shortest Path}
+\subsubsection*{边松弛}
+\paragraph{松弛.}For an edge $(u,v)$ with weight $w(u,v)$, relaxation checks whether the known route to $u$ can improve $v$:
+\[
+\begin{array}{l}
+\textsc{Relax}(u,v):\\
+\quad\text{if }d[u]\ne+\infty\text{ and }d[v]>d[u]+w(u,v):\\
+\qquad d[v]\gets d[u]+w(u,v);\ pred[v]\gets u
+\end{array}
+\]
+\paragraph{最短路证书.}The predecessor pointer records the last edge of a shortest-path candidate. If $d[s]=0$ and every reachable edge satisfies $d[v]\le d[u]+w(u,v)$, the labels are lower-bound feasible; if each finite target has a predecessor chain from $s$ whose edges satisfy equality, that chain certifies the exact distance. A reachable negative cycle prevents a finite shortest distance for vertices reachable from it.
+
+\subsubsection*{堆优化 Dijkstra 算法}
+\paragraph{适用条件.}All edge weights must be nonnegative.
+\[
+\begin{array}{l}
+\textsc{Dijkstra}(G,s):\quad d[v]\gets+\infty\ (\forall v);\ pred[v]\gets\bot\\
+\quad settled[v]\gets\mathrm{false}\ (\forall v);\ d[s]\gets0\\
+\quad Q\gets\text{min-priority queue};\ \text{insert each }(v,d[v])\\
+\quad\text{while }Q\ne\emptyset:\ u\gets\textsc{ExtractMin}(Q)\\
+\qquad\text{if }d[u]=+\infty:\ \text{break}\\
+\qquad settled[u]\gets\mathrm{true}\\
+\qquad\text{for each }(u,v)\in E:\ \text{if }\neg settled[v]:\\
+\qquad\quad\text{if }d[v]>d[u]+w(u,v):\\
+\qquad\qquad d[v]\gets d[u]+w(u,v);\ pred[v]\gets u\\
+\qquad\qquad\textsc{DecreaseKey}(Q,v,d[v])\\
+\quad\text{return }d, pred
+\end{array}
+\]
+\paragraph{复杂度.}Binary heap 加显式 \textsc{DecreaseKey} 时, 有 $V$ 次 extract-min 和至多 $E$ 次成功 decrease, 总时间为 $O((V+E)\log V)$. 除图本身外, queue、距离标签和 predecessor 共需 $O(V)$ 空间. 若目标可达, 沿 \texttt{pred} 反向追踪即可恢复路径.
+\subsubsection*{Dijkstra 出堆定型证明}
+\paragraph{证明.}令 $\delta(v)$ 为真实最短距离, $S$ 为已定型点集. 每个有限的 $d[v]$ 都对应一条真实路径, 故 $d[v]\ge\delta(v)$. 反设当前出堆点 $u$ 满足 $d[u]>\delta(u)$. 在一条最短 $s\to u$ 路径上, 取第一个不在 $S$ 中的点 $y$, 其前驱为 $x$. 点 $x$ 出堆时松弛了 $(x,y)$, 因而 $d[y]\le d[x]+w(x,y)=\delta(y)$. 又因后缀边权非负, $\delta(y)\le\delta(u)<d[u]$, 与 $u$ 是堆顶矛盾. 所以 $d[u]=\delta(u)$. 此后经任意 $x$ 到达 $u$ 的候选距离至少为 $\delta(x)+w(x,u)\ge\delta(u)$, 已定型标签不会再下降.
+
+\subsubsection*{Dijkstra 最短路计数}
+\paragraph{规则.}For strictly positive edge weights, let $cnt[v]$ be the number of shortest paths from $s$ to $v$, with $cnt[s]=1$ for the empty path. For a scanned edge $(u,v)$, $c=d[u]+w(u,v)$ gives the three rules
+\[
+\begin{array}{ll}
+c<d[v]:&d[v]\gets c,\quad cnt[v]\gets cnt[u],\quad\textsc{DecreaseKey};\\
+c=d[v]:&cnt[v]\gets cnt[v]+cnt[u],\quad\text{no heap op};\\
+c>d[v]:&\text{leave }d[v]\text{ and }cnt[v]\text{ unchanged}.
+\end{array}
+\]
+严格改进时要覆盖旧计数, 不能累加. 点 $u$ 出堆时, 所有最短路前驱 $p$ 均满足 $d[p]<d[u]$, 已经完成贡献, 因此 $cnt[u]$ 在扫描出边前已经确定. 计数可按题目要求取模.
+\paragraph{实现.}
+\[
+\begin{array}{l}
+\textsc{DijkstraCount}(G,s):\quad d[v]\gets+\infty;\ cnt[v]\gets0\\
+\quad pred[v]\gets\bot\ (\forall v)\\
+\quad d[s]\gets0;\ cnt[s]\gets1;\ settled[v]\gets\mathrm{false}\ (\forall v)\\
+\quad Q\gets\text{min-priority queue};\ \text{insert each }(v,d[v])\\
+\quad\text{while }Q\ne\emptyset:\ u\gets\textsc{ExtractMin}(Q)\\
+\qquad\text{if }d[u]=+\infty:\ \text{break}\\
+\qquad settled[u]\gets\mathrm{true}\\
+\qquad\text{for each }(u,v)\in E:\ c\gets d[u]+w(u,v)\\
+\qquad\quad\text{if }c<d[v]:\ d[v]\gets c;\ cnt[v]\gets cnt[u]\\
+\qquad\qquad pred[v]\gets u;\ \textsc{DecreaseKey}(Q,v,c)\\
+\qquad\quad\text{else if }c=d[v]:\\
+\qquad\qquad cnt[v]\gets cnt[v]+cnt[u]\\
+\quad\text{return }d,cnt,pred
+\end{array}
+\]
+\paragraph{边界.}With zero-weight edges, equal-distance predecessors may be settled in either order; process the shortest-path subgraph topologically instead. A zero-weight cycle gives infinitely many shortest walks, so a finite walk count is not defined without an additional convention.
+
+\subsubsection*{Bellman--Ford 算法}
+\paragraph{算法.}Bellman--Ford permits arbitrary edge weights and detects a negative cycle reachable from $s$ with one additional pass.
+\[
+\begin{array}{l}
+\textsc{BellmanFord}(G,s):\quad d[v]\gets+\infty,\ pred[v]\gets\bot\ (\forall v)\\
+\quad d[s]\gets0\\
+\quad\text{for }i=1,\ldots,V-1:\ changed\gets\mathrm{false}\\
+\qquad\text{for each }(u,v)\in E:\\
+\qquad\quad\text{if Relax improves }d[v]:\ d[v]\gets d[u]+w(u,v)\\
+\qquad\qquad pred[v]\gets u;\ changed\gets\mathrm{true}\\
+\qquad\text{if }\neg changed\text{ break}\\
+\quad\text{for each }(u,v)\in E:\\
+\qquad\text{if }d[u]\ne+\infty\text{ and }d[v]>d[u]+w(u,v):\\
+\qquad\quad\text{return negative cycle}\\
+\quad\text{return }d,pred
+\end{array}
+\]
+\subsubsection*{Bellman--Ford 按边数归纳证明}
+\paragraph{证明.}假设不存在从 $s$ 可达的负环, 取一条含 $k$ 条边的最短路 $P=s=v_0\to v_1\to\cdots\to v_k=v$. 对 $j$ 归纳证明: 第 $j$ 轮后 $d[v_j]=\delta(v_j)$. $j=0$ 时 $d[s]=0$. 若第 $j-1$ 轮后 $d[v_{j-1}]=\delta(v_{j-1})$, 第 $j$ 轮扫描到 $(v_{j-1},v_j)$ 时, 松弛给出
+\[
+d[v_j]\le d[v_{j-1}]+w(v_{j-1},v_j)=\delta(v_{j-1})+w(v_{j-1},v_j)=\delta(v_j),
+\]
+另一方面, 每个有限标签都是一条实际 walk 的长度, 故 $d[v_j]\ge\delta(v_j)$; 上式给出反向不等式, 所以第 $j$ 轮后 $d[v_j]=\delta(v_j)$. 长度为 $k$ 条边的最短路会在 $k$ 轮内确定; 无可达负环时可取简单最短路, 故 $k\le V-1$.
+\paragraph{复杂度.}最坏时间为 $O(VE)$, 辅助空间为 $O(V)$. 额外一轮检测从 $s$ 可达的负环; 不可达负环不影响从 $s$ 出发的距离. 若某一整轮没有更新, 可提前停止.
+
+\subsubsection*{Floyd--Warshall 全源最短路}
+\paragraph{递推.}Let $D^{(k)}[i,j]$ be the shortest $i$ to $j$ distance whose internal vertices lie in $\{1,\ldots,k\}$. Then
+\[
+\boxed{D^{(k)}[i,j]=\min\left(D^{(k-1)}[i,j],\ D^{(k-1)}[i,k]+D^{(k-1)}[k,j]\right).}
+\]
+Initialize $D[i,j]=+\infty$ and $next[i,j]=\bot$ for all pairs, then set $D[i,i]=0$. Process every direct edge $(i,j)$ with $D[i,j]\gets\min(D[i,j],w(i,j))$; whenever a direct edge supplies the selected finite value, set $next[i,j]\gets j$. This keeps the smallest parallel-edge weight and ensures that a negative self-loop is not overwritten by the diagonal zero, so it is exposed by $D[v,v]<0$.
+\paragraph{算法.}
+\[
+\begin{array}{l}
+\textsc{FloydWarshall}(G):\quad D[i,j]\gets+\infty,\ next[i,j]\gets\bot\ (\forall i,j)\\
+\quad D[i,i]\gets0\ (\forall i)\\
+\quad\text{for each direct edge }(i,j):\\
+\qquad\text{if }w(i,j)<D[i,j]:\ D[i,j]\gets w(i,j)\\
+\qquad\quad next[i,j]\gets j\\
+\quad\text{for }k=1,\ldots,V:\ \text{for }i=1,\ldots,V:\ \text{for }j=1,\ldots,V:\\
+\qquad\text{if }D[i,k]+D[k,j]<D[i,j]:\\
+\qquad\quad D[i,j]\gets D[i,k]+D[k,j]\\
+\qquad\quad next[i,j]\gets next[i,k]\\
+\quad\text{if some }D[v,v]<0:\ \text{return negative cycle}\\
+\quad\text{return }D,next
+\end{array}
+\]
+\paragraph{复杂度.}Floyd--Warshall 用 $O(V^3)$ 时间和 $O(V^2)$ 空间计算 all-pairs distances. 它支持负边, 但负环会使普通最短路距离无定义. 若 \texttt{next[i,j]} 记录第一跳, 从 $i$ 反复沿 next 走到 $j$ 即可恢复路径.
+
+\subsubsection*{Johnson 稀疏图全源最短路}
+\paragraph{算法.}For a directed graph with no negative cycle, add a zero-edge super-source $q$ and run Bellman--Ford to obtain potentials $h[v]$. Reweight all edges, run Dijkstra from each source, then recover the original distances with the inverse shift shown below.
+\[
+\begin{array}{l}
+\textsc{Johnson}(G):\quad\text{add super-source }q\\
+\quad\text{add zero-weight edges }(q,v)\text{ for every }v\\
+\quad h\gets\textsc{BellmanFord}(G\cup\{q\},q)\\
+\quad\text{if a negative cycle is found, return failure}\\
+\quad\text{for each }(u,v)\in E:\ w'(u,v)\gets w(u,v)+h[u]-h[v]\\
+\quad\text{for each source }s\in V:\ (d'_s,pred_s)\gets\textsc{Dijkstra}(G',s)\\
+\qquad\text{for each target }v\in V:\\
+\qquad\quad d[s,v]\gets d'_s[v]-h[s]+h[v]\text{ if finite}\\
+\quad\text{return }d,pred
+\end{array}
+\]
+\subsubsection*{Johnson 重标度性质}
+\paragraph{非负性.}令 $h[v]=\delta(q,v)$, 其中 $q$ 是 Bellman--Ford 的零权 super-source. 最短距离满足三角不等式 $h[v]\le h[u]+w(u,v)$, 因此
+\[
+w'(u,v)=w(u,v)+h[u]-h[v]\ge0,
+\]
+重标度边权非负, 故可以运行 Dijkstra.
+\paragraph{最优性不变.}对任意路径 $P:u\leadsto v$, 势函数项沿路径望远镜相消:
+\[
+w'(P)=w(P)+h[u]-h[v].
+\]
+所有 $u\to v$ 路径只增加同一个常数, 因而相对次序及最短路集合不变, 且 $\delta'(u,v)=\delta(u,v)+h[u]-h[v]$.
+\paragraph{逆变换.}Dijkstra 得到 $\delta'$ 后, 原距离由下式恢复:
+\[
+\boxed{\delta(u,v)=\delta'(u,v)-h[u]+h[v].}
+\]
+图结构和前驱路径不变, 只有边权经过端点势函数平移. 若存在负环, Bellman--Ford 无法给出有限势函数, Johnson 返回失败.
+\paragraph{复杂度.}加入 super-source 后, Bellman--Ford 耗时 $O(V(E+V))$; 当 $E\ge V$ 时为 $O(VE)$. 对 $V$ 个源点运行 binary-heap Dijkstra 共需 $O(V(V+E)\log V)$; 稀疏图且 $E=\Omega(V)$ 时为 $O(VE\log V)$. 若逐行输出, 工作图、势函数、单个 heap 和 predecessor 共需 $O(V+E)$ 空间; 保存全部距离与前驱则需 $\Theta(V^2)$ 输出空间.
+
+\subsection{Dynamic Programming}
+\subsubsection*{最长回文子序列}
+\paragraph{状态与递推.}Let $P[i,j]$ be the longest palindromic subsequence length in $x_i\cdots x_j$, with $P[i,j]=0$ for $i>j$ and $P[i,i]=1$. Fill by increasing interval length:
+\[
+\begin{array}{ll}
+x_i=x_j:&P[i,j]=\max\{P[i+1,j],P[i,j-1],\\
+&\qquad 2+P[i+1,j-1]\},\\
+x_i\ne x_j:&P[i,j]=\max\{P[i+1,j],P[i,j-1]\}.
+\end{array}
+\]
+Store the selected transition to reconstruct the subsequence. 时间与 full-table 空间均为 $O(n^2)$; 只求长度时可滚动数组降至 $O(n)$ 空间.
+\subsubsection*{最长公共子序列 LCS}
+\paragraph{状态与递推.}For prefixes $A_{1:i}$ and $B_{1:j}$, set $L[0,j]=L[i,0]=0$ and
+\[
+L[i,j]=\begin{cases}L[i-1,j-1]+1,&A_i=B_j,\\ \max\{L[i-1,j],L[i,j-1]\},&A_i\ne B_j.\end{cases}
+\]
+时间与 full-table 空间均为 $O(mn)$. 线性空间重建见下方 Hirschberg 单元.
+\subsubsection*{编辑距离 Edit Distance}
+\paragraph{状态与递推.}For prefix distance $D[i,j]$, initialize $D[0,j]=j$ and $D[i,0]=i$, then
+\[
+D[i,j]=\min\{D[i-1,j]+1,\ D[i,j-1]+1,\ D[i-1,j-1]+[x_i\ne y_j]\}.
+\]
+三项依次对应 deletion、insertion、match 或 replacement. 按 $i+j$ 递增填表, 并保存操作指针以恢复编辑序列. 时间为 $O(mn)$; 只求距离时两行足够, 恢复序列则需 full table 或 divide-and-conquer.
+
+\subsubsection*{最长递增子序列 LIS}
+\paragraph{算法.}给定 $a_1,\ldots,a_n$, 维护数组 $T_1<\cdots<T_m$, 其中 $T_k$ 是已处理前缀中长度为 $k$ 的 increasing subsequence 可达到的最小末尾值. 对每个 $x=a_i$, 二分查找首个满足 $T_k\ge x$ 的位置; 若找到则令 $T_k\gets x$, 否则将 $x$ 追加到 $T$. 约定 $T_0=-\infty$. 因而每步是把牌放到堆顶不小于 $x$ 的最左一堆, 或新开一堆.
+\[
+\begin{array}{l}
+\textsc{LIS}(a_1,\ldots,a_n):\quad T\gets[\,]\\
+\quad\text{for }x\text{ in }a_1,\ldots,a_n:\\
+\qquad r\gets\textsc{lower\_bound}(T,x)\\
+\qquad\text{if }r=|T|:\ \text{append }x\text{ to }T\\
+\qquad\text{else}:\ T[r]\gets x\\
+\quad\text{return }|T|
+\end{array}
+\]
+伪代码使用 0-based insertion index.
+严格递增使用 \textsc{lower\_bound}, 即首个 $\ge x$; 求非降子序列则改用 \textsc{upper\_bound}, 即首个 $>x$. $T$ 记录各长度对应的最小末尾值, 本身不一定是一条子序列.
+\paragraph{正确性与复杂度.}替换位置 $k$ 时, 有 $T_{k-1}<x\le T_k$, 所以原有长度 $k-1$ 的子序列可接上 $x$; 替换只会使长度 $k$ 的末尾更小, 不改变可达长度. 若不存在这样的 $k$, 则 $x>T_m$, 可把已有长度 $m$ 的子序列延长为 $m+1$. 因而最终堆数 $m$ 恰为 LIS 长度. 每个元素只做一次二分查找, 时间为 $O(n\log n)$, 空间为 $O(n)$.
+
+
+\subsubsection*{Hirschberg 中线切分}
+\paragraph{共同结构.}将 $A$ 在中点拆为 $A_1=A[0:m/2]$ 和 $A_2=A[m/2:m]$. 对每个 $0\le k\le n$, 定义
+\[
+F_k=\operatorname{LCS}(A_1,B[0:k]),\qquad G_k=\operatorname{LCS}(A_2,B[k:n]).
+\]
+每条最优 grid path 都在某个列 $k$ 穿过第 $m/2$ 行, 因而
+\[
+\operatorname{LCS}(A,B)=\max_{0\le k\le n}(F_k+G_k).
+\]
+用正向 two-row DP 求 $F$, 再对反转后的 $A_2^R,B^R$ 运行同一 DP, 通过镜像下标 $G_k=R[n-k]$ 得到后缀值. Edit Distance 的 grid 有同样的切分性质, 只需把 $\max$ 改成 $\min$:
+\[
+\operatorname{ED}(A,B)=\min_{0\le k\le n}\{\operatorname{ED}(A_1,B[0:k])+\operatorname{ED}(A_2,B[k:n])\}.
+\]
+切口位于 grid vertex, 两侧路径代价可直接相加.
+
+\subsubsection*{Hirschberg 的 LCS 递归}
+\paragraph{行 DP 与递归.}
+\[
+\begin{array}{l}
+\textsc{LCSRow}(X,Y):\quad n\gets|Y|;\ prev[j]\gets0\ (0\le j\le n)\\
+\quad\text{for }i=1\text{ to }|X|:\ cur[0]\gets0\\
+\qquad\text{for }j=1\text{ to }n:\\
+\qquad\quad\text{if }X[i]=Y[j]:\ cur[j]\gets prev[j-1]+1\\
+\qquad\quad\text{else}:\ cur[j]\gets\max\{prev[j],cur[j-1]\}\\
+\qquad prev\gets cur\\[2pt]
+\textsc{HirschbergLCS}(A[a:r],B[b:v]):\quad p\gets r-a;\ q\gets v-b\\
+\quad\text{if }p=0\text{ or }q=0:\ \text{return }\epsilon\\
+\quad\text{if }p=1:\ \text{return }A[a]\text{ if }A[a]\in B[b:v]\text{ else }\epsilon\\
+\quad mid\gets a+\lfloor p/2\rfloor\\
+\quad L\gets\textsc{LCSRow}(A[a:mid],B[b:v])\\
+\quad R\gets\textsc{LCSRow}((A[mid:r])^R,(B[b:v])^R)\\
+\quad k\gets\arg\max_{0\le j\le q}\{L[j]+R[q-j]\};\ \text{release }L,R\\
+\quad S_1\gets\textsc{HirschbergLCS}(A[a:mid],B[b:b+k])\\
+\quad S_2\gets\textsc{HirschbergLCS}(A[mid:r],B[b+k:v])\\
+\quad\text{return }S_1\mathbin{+\!+}S_2
+\end{array}
+\]
+Here $A[a:r]$ and $B[b:v]$ are string views, not copied slices. The $p=1$ base case scans the shorter interval and permits $k=0$ or $k=q$ in the recursion.
+
+\subsubsection*{Hirschberg 的编辑距离递归}
+\paragraph{行 DP 与递归.}For unit insertion, deletion, and substitution costs, use
+\[
+\begin{array}{l}
+\textsc{EditRow}(X,Y):\quad n\gets|Y|;\ prev[j]\gets j\ (0\le j\le n)\\
+\quad\text{for }i=1\text{ to }|X|:\ cur[0]\gets i\\
+\qquad\text{for }j=1\text{ to }n:\\
+\qquad\quad cur[j]\gets\min\{prev[j-1]+[X[i]\ne Y[j]],\\
+\qquad\qquad prev[j]+1,\ cur[j-1]+1\}\\
+\qquad prev\gets cur\\[2pt]
+\textsc{Align1}(x,Y):\quad q\gets|Y|;\ c_{del}\gets q+1\\
+\quad c_j\gets q-1+[x\ne Y[j]]\ (1\le j\le q);\ j^*\gets\arg\min_j c_j\\
+\quad\text{if }c_{del}\le c_{j^*}:\ \text{return }(x\mathbin{+\!+}\texttt{-}^{q},\texttt{-}\mathbin{+\!+}Y)\\
+\quad\text{return }(\texttt{-}^{j^*-1}\mathbin{+\!+}x\mathbin{+\!+}\texttt{-}^{q-j^*},Y)\\[2pt]
+\textsc{HirschbergED}(A[a:r],B[b:v]):\quad p\gets r-a;\ q\gets v-b\\
+\quad\text{if }q=0:\ \text{return }(A[a:r],\texttt{-}^{p})\\
+\quad\text{if }p=0:\ \text{return }(\texttt{-}^{q},B[b:v])\\
+\quad\text{if }p=1:\ \text{return }\textsc{Align1}(A[a],B[b:v])\\
+\quad mid\gets a+\lfloor p/2\rfloor\\
+\quad L\gets\textsc{EditRow}(A[a:mid],B[b:v])\\
+\quad R\gets\textsc{EditRow}((A[mid:r])^R,(B[b:v])^R)\\
+\quad k\gets\arg\min_{0\le j\le q}\{L[j]+R[q-j]\};\ \text{release }L,R\\
+\quad (U_1,V_1)\gets\textsc{HirschbergED}(A[a:mid],B[b:b+k])\\
+\quad (U_2,V_2)\gets\textsc{HirschbergED}(A[mid:r],B[b+k:v])\\
+\quad\text{return }(U_1U_2,V_1V_2)
+\end{array}
+\]
+返回的 $(U,V)$ 是完整 alignment, 每一列对应 edit script 的一个操作. 若 insertion 和 deletion 的代价不对称, 交换 $A,B$ 时必须同时交换这两类代价.
+
+\subsubsection*{Hirschberg 复杂度}
+\paragraph{复杂度.}一个 $p\times q$ 子问题用两次 row DP, 时间为 $O(pq)$, 并暂存两个长度 $q+1$ 的向量. 深度 $d$ 的子问题行长至多为 $m/2^d$, 列区间彼此不交, 因而该层总工作量至多为 $mn/2^d$; 对几何级数求和得到 LCS 和 Edit Distance 的时间均为 $O(mn)$. 将较短输入放在列方向, 并在递归前释放 $L,R$, 辅助空间为 $O(\min(m,n)+\log\max(m,n))$; 加上输出后总空间为 $O(m+n)$. 若递归期间保留所有向量, 峰值辅助空间会增至 $O(\min(m,n)\log\max(m,n))$.
+
+\subsubsection*{矩阵链与区间递推}
+\paragraph{矩阵链.}设 $A_i$ 的维度为 $p_{i-1}\times p_i$, $C[i,j]$ 表示计算 $A_i\cdots A_j$ 的最少 scalar multiplications. 最后一次乘法在 $k$ 处分割:
+\[
+C[i,i]=0,\qquad C[i,j]=\min_{i\le k<j}\{C[i,k]+C[k+1,j]+p_{i-1}p_kp_j\}.
+\]
+按区间长度递增填表并保存最优分割点. 状态数为 $O(n^2)$, 每个状态检查 $O(n)$ 个分割, 故时间 $O(n^3)$, 空间 $O(n^2)$.
+
+\subsubsection*{Catalan 数与常见计数}
+\paragraph{定义与公式.}Set $C_0=1$. For $n\ge1$,
+\[
+\boxed{C_n=\binom{2n}{n}-\binom{2n}{n+1}=\frac{1}{n+1}\binom{2n}{n}}.
+\]
+\[
+\boxed{C_n=\sum_{i=0}^{n-1}C_iC_{n-1-i}}.
+\]
+Also $C_n\sim4^n/(\sqrt{\pi}n^{3/2})$. 递推来自 Dyck 字的首次返回分解, 或树结构的根分解.
+\paragraph{Dyck 字与反射原理.}A Dyck word contains $n$ symbols $A$ and $n$ symbols $B$, and every prefix satisfies $\#A\ge\#B$. 仅要求两类符号数量相等时共有 $\binom{2n}{n}$ 个串. 在第一个坏前缀处交换 A、B, 可将非法串与含 $n+1$ 个 B 的串一一对应, 因此合法串数为 $\binom{2n}{n}-\binom{2n}{n+1}=C_n$. 前缀条件表示栈非空: 先进入后退出, 先开括号后闭括号.
+\paragraph{常见对象.}
+\begin{itemize}
+  \item \textbf{括号匹配:} $n$ 对平衡括号就是 Dyck 字, 计数为 $C_n$. 首个匹配右括号把序列分成规模 $i$ 和 $n-1-i$ 的两个部分, 导出 Catalan 递推.
+  \item \textbf{凸多边形三角剖分:} 凸 $N$ 边形的三角剖分数为 $C_{N-2}$. 固定一条边, 其相邻三角形把多边形分成两个子问题, 得到 $C_n=\sum_{i=0}^{n-1}C_iC_{n-1-i}$. 三角形对偶图是一棵有序二叉树, DFS 的进入/退出编码是 Dyck 字.
+  \item \textbf{非交叉完美匹配:} 圆周上的 $2n$ 个点两两配对且弦不交叉. 若点 $1$ 与点 $2k$ 配对, 内外两段分别贡献 $C_{k-1}$ 和 $C_{n-k}$, 故
+\[
+M_n=\sum_{k=1}^{n}M_{k-1}M_{n-k},\qquad M_0=1,
+\]
+因而 $M_n=C_n$. 将弦的左端记为 A, 右端记为 B, 得到 Dyck 字; 按栈匹配 A、B 可恢复为嵌套或分离的弦.
+  \item \textbf{二叉树形状:} 含 $n$ 个节点的二叉树按根切分为左右子树, 同样满足 Catalan 递推.
+\end{itemize}
+
+\subsection{Greedy Algorithms}
+\subsubsection*{贪心正确性模板}
+\paragraph{三步证明.}
+\begin{enumerate}
+  \item \textbf{交换论证:} 将某个最优解的首步替换为贪心选择 $g$, 证明可行且目标不劣, 从而存在以 $g$ 开始的最优解.
+  \item \textbf{最优子结构:} 证明选择 $g$ 后剩余问题仍为同类子问题; 若每步贡献一个单位, 写成 $\operatorname{opt}(cur)=1+\operatorname{opt}(next)$.
+  \item \textbf{归纳:} 对最优目标值归纳, 用第 1 步固定首选, 再由归纳假设得剩余贪心解最优.
+\end{enumerate}
+\paragraph{领先法.}若采用领先量证明, 需证明每步贪心进度不小于任意可行方案对应进度. 局部选择本身不能代替正确性证明.
+
+\subsubsection*{区间调度 Interval Scheduling}
+\paragraph{目标与算法.}对 unweighted interval scheduling, 目标是选出最多个互不冲突的区间. 按 finish time 升序排序, 每次选择首个与上一个已选区间兼容的区间.
+\[
+\begin{array}{l}
+\textsc{IntervalSchedule}(I,\mathrm{mode}):\quad E\gets\emptyset\\
+\quad\text{if mode is half-open: }E\gets\{[t,t)\in I\}\\
+\quad J\gets I\setminus E;\ A\gets E;\ last\gets-\infty\\
+\quad\text{sort }J\text{ by nondecreasing finish time}\\
+\quad\text{for each }[s,f]\in J:\ \text{if }s\mathrel{\triangleright}last:\\
+\qquad\text{add }[s,f]\text{ to }A;\ last\gets f\\
+\quad\text{return }A
+\end{array}
+\]
+此处 closed interval $[s,f]$ 使用 $s>last$, 非空 half-open interval $[s,f)$ 使用 $s\ge last$. half-open 情况下, 空区间 $[t,t)$ 与所有区间兼容, 可直接输出且不更新 $last$; closed singleton $[t,t]$ 留在 $J$ 中并使用严格不等式. 下述证明采用 closed-interval 约定.
+\paragraph{状态.}对 closed intervals, 令 $t$ 为上一个已选区间的 finish time, $C(t)=\{[s,f]:s>t\}$, $\operatorname{opt}(t)$ 为从 $C(t)$ 中最多能选取的区间数. 令 $g=[s_g,f_g]$ 是 $C(t)$ 中 finish time 最小的区间, 并记 $\operatorname{next}=f_g$.
+\paragraph{正确性证明.}
+\begin{enumerate}
+  \item \textbf{交换论证:} 若 $C(t)\ne\emptyset$, 取首个区间为 $o=[s_o,f_o]$ 的最优解. 因 $f_g\le f_o$, 将 $o$ 换成 $g$ 后, 原解中后续区间的开始时间仍大于 $f_g$, 故替换后仍可行且数量不变. 因而存在以 $g$ 开始的最优解.
+  \item \textbf{最优子结构:} 选 $g$ 后, 剩余可选区间满足 $s>f_g$, 且可行性与此前选择无关. 因此
+  \[
+  \operatorname{opt}(t)=1+\max_{I=[s,f]\in C(t)}\operatorname{opt}(f)=1+\operatorname{opt}(\operatorname{next}),
+  \]
+  当 $C(t)=\emptyset$ 时 $\operatorname{opt}(t)=0$.
+  \item \textbf{归纳证明:} 对 $\operatorname{opt}(t)$ 归纳. 空集情形直接返回. 否则前两步说明存在以 $g$ 开始的最优解, 且其后缀最优值为 $\operatorname{opt}(f_g)$; 由归纳假设贪心后缀最优, 故贪心解大小为 $1+\operatorname{opt}(f_g)=\operatorname{opt}(t)$.
+\end{enumerate}
+\paragraph{复杂度.}排序耗时 $O(n\log n)$, 扫描耗时 $O(n)$; 额外空间为 $O(n)$.
+\paragraph{目标区别.}Weighted interval scheduling 最大化总 profit 而非区间数, 需用 DP. 按 finish time 排序后, $M[j]=\max\{M[j-1],w_j+M[p(j)]\}$. Earliest-finish 贪心不适用于加权目标.
+
+\subsubsection*{旅行路线 Travel Route}
+\paragraph{问题与算法.}给定长度为 $L$ 的路线、停靠点集合 $S\subset(0,L)$ 和每日上限 $d$. 每天须在停靠点结束, 除非当天到达终点 $L$. 当前位置为 $p$ 时, 若 $L-p\le d$ 则当天到达终点; 否则令
+\[
+g(p)=\max\{x\in S:p<x\le p+d\}
+\]
+并移动到 $g(p)$. 假设输入可行, 即终点当天不可达时该集合非空.
+\[
+\begin{array}{l}
+\textsc{Travel}(S,L,d):\quad\text{sort }S;\ p\gets0;\ days\gets0\\
+\quad\text{while }p<L:\\
+\qquad\text{if }L-p\le d:\ \text{return }days+1\\
+\qquad next\gets\max\{x\in S:p<x\le p+d\}\\
+\qquad p\gets next;\ days\gets days+1
+\end{array}
+\]
+\paragraph{状态.}令 $\operatorname{opt}(p)$ 为从合法位置 $p$ 到 $L$ 所需最少天数, $C(p)=\{x\in S:p<x\le p+d\}$. 贪心下一站为 $g(p)=\max C(p)$.
+\paragraph{正确性证明.}
+\begin{enumerate}
+  \item \textbf{交换论证:} 假设 $L-p>d$, 取最优路线 $p=s_0<s_1<\cdots<s_k=L$. 因 $g(p)\ge s_1$, 令 $s_i$ 为首个满足 $s_i\ge g(p)$ 的停靠点. 若 $s_i>g(p)$, 则 $s_i-g(p)\le s_i-s_{i-1}\le d$, 所以用 $p\to g(p)\to s_i$ 替换原前缀仍可行且不增加天数; 若相等则保留其后缀即可. 因而存在以 $g(p)$ 开始的最优路线.
+  \item \textbf{最优子结构:} 若 $L-p\le d$, 则 $\operatorname{opt}(p)=1$. 否则路线必须先选 $x\in C(p)$, 因而
+  \[
+  \operatorname{opt}(p)=1+\min_{x\in C(p)}\operatorname{opt}(x)=1+\operatorname{opt}(g(p))=1+\operatorname{opt}(\operatorname{next}).
+  \]
+  第一项表示今天选哪个停靠点, 第二个等号由第 1 步得到.
+  \item \textbf{归纳证明:} 对 $\operatorname{opt}(p)$ 归纳. 若 $L-p\le d$, 算法恰用一天. 否则第 1 步保证最优首选可以是 $g(p)$, 第 2 步给出 $\operatorname{opt}(p)=1+\operatorname{opt}(g(p))$, 且后项严格更小. 由归纳假设, 贪心后缀最优, 故整条路线最优.
+\end{enumerate}
+\paragraph{边界与复杂度.}条件 $p<x$ 保证严格前进, $x\le p+d$ 允许恰好走满每日上限. 排序后用单向指针各访问一次停靠点, 总时间 $O(n\log n)$, 空间 $O(n)$; 若复用有序输入, 额外空间为 $O(1)$.
+
+\subsubsection*{单位任务截止期调度: 后悔贪心}
+\paragraph{算法.}每个 unit-time job $i$ 的 deadline 为 $d_i$, late penalty 为 $w_i$; 按时完成节省 $w_i$, 故最小总罚金等价于最大化所选 jobs 的权重. 按 $d_i$ 升序扫描, 用小根堆 $H$ 保存已选 jobs: 有空 slot 就加入; 否则若 $H\ne\emptyset$ 且 $w_i>\min(H)$, 就用当前 job 替换堆顶. 最后按 deadline 顺序将 $H$ 排入前 $|H|$ 个 slots.
+\paragraph{正确性 claims.}
+\begin{enumerate}
+  \item \textbf{可行性:} $S$ 可按时完成 iff 对每个整数 $t\ge0$, 满足 $d_j\le t$ 的 job 数不超过 $t$.
+  \item \textbf{基数:} 每个 deadline prefix 后, $H_i$ 可行且基数最大. 有空 slot 就加入; 满槽时 $|H|=d_i$, 新 job 只会令 $t\ge d_i$ 的约束超额 $1$, 移除一项即可恢复; $d_i=0$ 时无可行 slot, 跳过.
+  \item \textbf{权重:} Deadline-feasible sets 满足 matroid augmentation: 少一项的可行集可从较大的可行集中增广. 对 prefix 归纳可证 $H_i$ 最大化 saved penalty; 满槽时换出最小权重项, 仅当 $w_i$ 更大时替换.
+\end{enumerate}
+\paragraph{复杂度.}排序与至多 $n$ 次堆操作共需 $O(n\log n)$ 时间、$O(n)$ 空间; 不按 $d_i$ 离散化时间槽.
+
+\subsubsection*{Huffman Tree}
+\paragraph{目标.}给定带权叶子 $x$ 及权重 $f_x$, 叶子深度为 $d_x$. 树的 weighted path length (WPL) 为
+\[
+\mathrm{WPL}=\sum_x f_xd_x.
+\]
+所有叶子对应给定符号的 full binary tree 中, WPL 最小者称为 Huffman Tree. 每个 internal node 的权重等于其子树内叶子权重之和.
+\paragraph{贪心构造.}用 min-heap 存放当前森林的根. 每次取权重最小的两个根 $x,y$, 建立权重 $f_x+f_y$ 的新父结点 $z$, 再将 $z$ 放回 heap, 直到只剩根结点.
+\[
+\begin{array}{l}
+\textsc{Huffman}(f):\quad Q\gets\textsc{MinHeap}(leaves,freq)\\
+\quad\text{while }|Q|>1:\\
+\qquad x\gets\textsc{ExtractMin}(Q);\ y\gets\textsc{ExtractMin}(Q)\\
+\qquad z\gets\text{new node};\ freq[z]\gets freq[x]+freq[y]\\
+\qquad left[z]\gets x;\ right[z]\gets y;\ \textsc{Insert}(Q,z)\\
+\quad\text{return root}
+\end{array}
+\]
+\paragraph{正确性.}可取一棵最优 full binary tree, 使权重最小的两个叶子位于最深层且互为兄弟: 将较小权重叶子与更深叶子交换不会增加 WPL, 再对第二小权重作同样交换. 把这对兄弟合并为权重 $f_x+f_y$ 的伪叶后, 原树的 WPL 恰比缩小问题多 $f_x+f_y$. 因而最优子问题展开后仍最优; 对叶子数归纳, 每一步合并当前最小的两棵子树得到最优 Huffman Tree.
+\paragraph{WPL 与复杂度.}每个叶子权重在其每个祖先处各计一次, 故 $\mathrm{WPL}$ 等于所有 internal node 权重之和, 也等于构造过程每次合并出的权重总和. $n-1$ 次 heap 合并需 $O(n\log n)$ 时间和 $O(n)$ 空间.
+
+\subsubsection*{Huffman Code}
+\paragraph{定义.}Binary prefix-free code 中没有 codeword 是另一个的前缀, 因而可唯一解码. 将 Huffman Tree 的左右边分别标记为 $0$ 和 $1$, 根到叶子的路径即对应 symbol 的 codeword, 其长度等于叶子深度. 因此最小化加权 code length $\sum_x f_x|r(x)|$ 等价于最小化 WPL, Huffman Tree 生成最优二进制 prefix code. 令 $p_x=f_x/\sum_yf_y$, 平均 code length 为 $L_H=\sum_xp_x|r_H(x)|$.
+\paragraph{熵界.}Binary entropy bound 为
+\[
+H_2(p)=-\sum_xp_x\log_2p_x\ \le\ L_H\ <\ H_2(p)+1.
+\]
+交换左右孩子会改变具体 codeword, 但不改变 code length 或加权总代价.
+
+\subsection{Divide and Conquer}
+\subsubsection*{最近点对 Closest Pair}
+\paragraph{算法.}Sort points by $x$, split at the median, recursively find distances $\delta_L$ and $\delta_R$, and set $\delta=\min(\delta_L,\delta_R)$. Only points in the vertical strip of width $2\delta$ around the split can improve the answer. Keep strip points sorted by $y$ and compare each point with only a constant number of following points.
+\paragraph{正确性与复杂度.}左右递归各自保证距离至少为 $\delta$. 将宽 $2\delta$ 的 strip 分成边长 $\delta/2$ 的小格, 任一局部矩形内互距至少 $\delta$ 的点数有常数上界, 所以按 $y$ 排序后每点只需比较常数个后继点. 递归中保留 $y$ 序列, 避免每层重新排序. 递推为 $T(n)=2T(n/2)+O(n)$, 时间 $O(n\log n)$, 辅助空间 $O(n)$.
+
+\subsubsection*{Median-of-Medians 线性选择}
+\paragraph{目标.}Selection 要返回数组中第 $k$ 小元素, $k$ 从 $1$ 开始计. 排序再取第 $k$ 个需 $O(n\log n)$; randomized quickselect 期望 $O(n)$, 最坏 $O(n^2)$. Median-of-Medians (BFPRT) 确定性选取 pivot, 保证最坏时间为 $O(n)$.
+\paragraph{算法.}将元素分为每组至多 5 个, 组内排序并取中位数, 再递归选出组中位数的中位数作为 pivot. 用 three-way partition 一次移除所有等于 pivot 的元素.
+\[
+\begin{array}{l}
+\textsc{Select}(A,k):\quad n\gets|A|\quad(1\le k\le n)\\
+\quad\text{if }n\le5:\ \text{sort }A;\ \text{return }A[k]\\
+\quad\text{partition }A\text{ into groups }G_1,\ldots,G_g,\quad g\gets\lceil n/5\rceil\\
+\quad M\gets[\text{median}(G_i):1\le i\le g]\quad\text{(sort each }G_i\text{ first)}\\
+\quad p\gets\textsc{Select}(M,\lceil g/2\rceil)\\
+\quad(L,E,R)\gets\text{partition }A\text{ into }x<p,\ x=p,\ x>p\\
+\quad\text{if }k\le|L|:\ \text{return }\textsc{Select}(L,k)\\
+\quad\text{if }k\le|L|+|E|:\ \text{return }p\\
+\quad\text{return }\textsc{Select}(R,k-|L|-|E|)
+\end{array}
+\]
+基例直接排序. 递归进入 $R$ 时要扣除 $|L|+|E|$; 三路划分可一次排除所有等于 pivot 的元素.
+\paragraph{Pivot 质量.}令 $g=\lceil n/5\rceil$, $p$ 为组中位数的中位数. 至少约一半的组中位数不大于 $p$, 每个完整组至少贡献 3 个不大于 $p$ 的元素; 对称地, 至少约 $3g/2$ 个元素不小于 $p$. 忽略末组等常数规模边界项,
+\[
+|\{x:x\le p\}|\ge 3\lfloor g/2\rfloor-O(1),\qquad
+|\{x:x\ge p\}|\ge 3\lfloor g/2\rfloor-O(1).
+\]
+因此较大递归分支至多含 $7n/10+O(1)$ 个元素, pivot 位于约 $30\%$ 至 $70\%$ 分位之间.
+\paragraph{正确性.}三路划分将元素分为 $L=\{x<p\}$、$E=\{x=p\}$、$R=\{x>p\}$. 第 $k$ 小元素必在其中一个块内; 若递归到 $R$, 新秩为 $k-|L|-|E|$. 按秩归纳可知算法返回准确的第 $k$ 小元素; pivot 质量只用于证明复杂度.
+\paragraph{复杂度.}分组、组内排序和三路划分合计 $O(n)$. 一次递归规模至多为 $\lceil n/5\rceil$, 另一分支至多为 $7n/10+O(1)$, 故
+\[
+T(n)\le T(\lceil n/5\rceil)+T(7n/10+O(1))+O(n).
+\]
+因 $1/5+7/10=0.9<1$, 递推展开为几何级数, 最坏时间为 $O(n)$. 临时数组和递归栈共需 $O(n)$ 空间; 原地实现可降低辅助空间.
+\paragraph{组大小.}组大小为 3 时递推系数和为 $1/3+2/3=1$, 此分析无法得到线性界. 组大小为 5 时系数和为 $0.9$; 更大的奇数组也可行, 但组内排序代价更高, 因此 5 是常用折中.
+\paragraph{实践边界.}最坏线性保证适合作为保底, 但常数通常大于 randomized quickselect. Introselect 可先用快速 pivot, 递归过深时再切换到确定性选择. 算法始终返回精确 order statistic.
+
+\subsubsection*{局部最优游戏}
+设 $A$ 是将 $1,\ldots,N^2$ 排列到 $N\times N$ 网格的矩阵, 邻格按 Manhattan distance 定义, 矩阵外的邻格视为 $+\infty$. Local optimum 是严格小于所有实际邻格的格子.
+\paragraph{(a) 二次查询反例.}令 $q=\lceil N/2\rceil$, 在奇数行左右交替构成蛇形, 并在相邻奇数行间用一个偶数行格连接, 得到 $L=qN+q-1=\Theta(N^2)$ 个格的 induced path. 沿路径依次赋值 $L,L-1,\ldots,1$, 其余格赋值 $L+1,\ldots,N^2$. 从 $(1,1)$ 出发时每格只有路径后继更小, 因而梯度下降需查询 $\Theta(N^2)$ 个格.
+\paragraph{(b) 线性查询算法.}对当前子矩形 $R$, 令 $\operatorname{Cross}(R)$ 为中间行和中间列的并集; 移除十字后至多有四个 quadrant. 维护种子 $y$, 阈值 $B$, 满足 $y\in R$, $A(y)<B$, 且所有 $R$ 外与 $R$ 相邻的格值至少为 $B$. 初始化 $R$ 为全矩阵, $B=+\infty$, $y=(1,1)$.
+\[
+\begin{array}{l}
+\textsc{LocalMinimum}(A):\\
+\quad R\gets[1,N]\times[1,N];\ B\gets+\infty;\ y\gets(1,1)\\
+\quad\text{while true}:\\
+\qquad C\gets\operatorname{Cross}(R);\ x\gets\arg\min_{u\in C}A(u)\\
+\qquad\text{if }A(x)\ge B:\\
+\qquad\quad R\gets\operatorname{QuadrantContaining}(R,y)\\
+\qquad\text{else}:\\
+\qquad\quad\text{if no neighbor }z\text{ of }x\text{ has }A(z)<A(x):\ \text{return }x\\
+\qquad\quad\text{choose such a lower neighbor }z\\
+\qquad\quad R\gets\operatorname{QuadrantContaining}(R,z)\\
+\qquad\quad y\gets z;\ B\gets A(x)
+\end{array}
+\]
+每轮查询 $O(h+w)$ 个格并缩至一个边长至多减半的 quadrant, 故总查询数为 $O(N)$; 迭代实现的额外空间为 $O(1)$.
+\paragraph{(c) 最长下降路径.}将每格视为顶点, 对相邻且 $A(u)>A(v)$ 的格连弧 $u\to v$, 得到下降 DAG. 按 $A(v)$ 从小到大处理, 计算
+\[
+dp(v)=1+\max\bigl(\{dp(u):u\sim v,\ A(u)<A(v)\}\cup\{0\}\bigr),
+\]
+并记录达到最大值的下降后继. 从 $dp$ 最大的格沿后继回溯输出路径; 因每格至多四个邻居, 时间和空间均为 $O(N^2)$.
+\paragraph{(d) 不相交下降路径.}沿用下降 DAG, 将每格拆成 $v_{in},v_{out}$, 加弧 $v_{in}\to v_{out}$, capacity $1$, cost $-1$; 每条下降弧 $u\to v$ 变为 $u_{out}\to v_{in}$, capacity $1$, cost $0$. Source 连到所有 $v_{in}$, capacity $1$, cost $0$; 仅局部最优格的 $v_{out}$ 连 Sink, capacity $1$, cost $0$. 再加 capacity $N^2$, cost $0$ 的 dummy arc $S\to T$, 发送恰好 $N^2$ 单位的 min-cost flow. 真实流路径即互不相交的合法下降路径, 每经过一个格获得 $-1$ cost; 最大覆盖格数等于最优费用的相反数. 网络规模为 $O(N^2)$; 使用 potentials 和 Dijkstra 的 successive shortest path 时间为 $O(N^4\log N)$.
+
+\subsection{Hash Tables}
+\subsubsection*{哈希表定义}
+\paragraph{定义.}A hash table maps a key $x$ to a bucket $h(x)\in\{0,\ldots,m-1\}$, where $m$ is the table size. The load factor is $\alpha=n/m$ for $n$ stored keys. 在合适的 random/universal hash family 和受控负载下, 操作期望时间为 $O(1)$; 固定的差 hash function 最坏会使 lookup、insertion、deletion 达到 $\Theta(n)$.
+
+\subsubsection*{冲突解决}
+\begin{itemize}
+  \item \textbf{Chaining:} 每个 slot 存 linked list 或动态 bucket. 在 simple uniform hashing 下, 操作期望时间为 $O(1+\alpha)$; 保持 $\alpha=O(1)$ 即得期望 $O(1)$.
+  \item \textbf{Open addressing:} 所有 key 存在 table 内并按 probe sequence 查找, 要求 $\alpha<1$. 删除时用 tombstone, 避免后续 probe 在已删除位置错误停止; 最坏操作时间仍为 $O(n)$.
+\end{itemize}
+
+\subsubsection*{通用哈希 Universal Hashing}
+\paragraph{通用哈希.}A family $\mathcal H$ is universal if for every distinct $x,y$,
+\[
+\Pr_{h\sim\mathcal H}[h(x)=h(y)]\le\frac1m.
+\]
+For a key represented as $x=(x_1,\ldots,x_r)$ and a prime $p$, an illustrative practical map to the actual $m$ buckets is
+\[
+h_{a,m}(x)=\left(\left(\sum_{i=1}^{r}a_ix_i\right)\bmod p\right)\bmod m.
+\]
+The first reduction is modulo $p$ and the final reduction is modulo the table size $m$. For arbitrary $p$ and $m$, this concrete map need not satisfy the exact $1/m$ collision bound because the final buckets can be uneven; its collision probability is parameter-dependent. The exact universal-family guarantee above applies to a family whose parameters and range are chosen to meet that definition.
+
+\subsection{Matching}
+\subsubsection*{匹配定义}
+\paragraph{定义.}A matching is a set of edges with no shared endpoint. A \textit{maximal} matching cannot be enlarged by one edge, while a \textit{maximum} matching has largest cardinality; maximal need not be maximum. A perfect matching covers every vertex, so a bipartite perfect matching requires equal side sizes. A weighted matching optimizes total edge weight or cost under the same capacity-one endpoint constraint.
+
+\subsubsection*{增广路与 Berge 定理}
+\paragraph{路径.}M-alternating path 在 $M$ 内外边之间交替. Augmenting path 的两个端点均未匹配; 翻转路径上的边, 即 $M\leftarrow M\triangle E(P)$, 可使 $|M|$ 增加 $1$. Berge 定理: $M$ 是 maximum matching 当且仅当不存在 augmenting path. 证明将 $M$ 与任意更大 matching 的 symmetric difference 分解为 alternating paths/cycles.
+
+\subsubsection*{Hall 定理}
+\paragraph{定理.}二分图 $G=(L,R,E)$ 存在覆盖 $L$ 中所有顶点的 matching, 当且仅当
+\[
+|N(X)|\ge|X|\qquad\text{for every }X\subseteq L,
+\]
+其中 $N(X)$ 是 $X$ 的邻居集合. 若 $|L|=|R|$, Hall 条件等价于存在 perfect matching. 两侧规模不等时, 条件只保证覆盖整个 $L$, 不保证两侧都被覆盖.
+\subsubsection*{Konig 定理的 LP 对偶证明}
+\paragraph{原始与对偶.}For a bipartite graph $G=(L,R,E)$, let $\nu(G)$ be the maximum matching size and $\tau(G)$ the minimum vertex-cover size. Let $A$ be the vertex-edge incidence matrix, with $A_{v,e}=1$ exactly when vertex $v$ is incident to edge $e$. The fractional matching LP and its dual fractional vertex-cover LP are
+\[
+\begin{array}{ll}
+(P)&p^*=\displaystyle\max\{\mathbf 1^Tx:Ax\le\mathbf 1,\ x\ge0\},\\[2pt]
+(D)&d^*=\displaystyle\min\{\mathbf 1^Ty:A^Ty\ge\mathbf 1,\ y\ge0\}.
+\end{array}
+\]
+\paragraph{强对偶.}对任意可行 $x,y$, 有 $\mathbf 1^Tx\le y^TAx\le\mathbf 1^Ty$, 即弱对偶. $(P)$ 可行且有界, 因为 $x=0$ 可行且每个 $x_e\le1$; $(D)$ 由 $y=\mathbf 1$ 可行且目标有下界. 强对偶给出 $p^*=d^*$.
+\paragraph{整数性.}二分图的点-边关联矩阵 $A$ 是 totally unimodular (TU). 对任一方子矩阵先将 $R$ 侧行乘以 $-1$, 则每列至多有两个非零元; 若有两个, 它们一正一负. 对方子矩阵归纳: 若某列至多一个非零元, 按该列展开; 否则每列均含一正一负, 所有行之和为零, 行线性相关. 因此每个子式均为 $0,\pm1$. TU 对转置、行符号变换和添加单位行封闭, 故 $(P),(D)$ 的约束矩阵也 TU. 右端为整数, 两个可行域的顶点均为整数点; 二者均 pointed, 有限最优值可在顶点取得, 故 $p^*,d^*$ 都可在整数点取得.
+\paragraph{组合对应.}整数可行 $x$ 满足 $x_e\in\{0,1\}$, 且其支撑边集是 matching, 故 $p^*=\nu(G)$. 对整数可行 $y$, 将每个坐标截为 $\min\{y_v,1\}$ 仍满足 $A^Ty\ge\mathbf 1$ 且目标不增, 因此存在 $0$-$1$ 最优解. $C=\{v:y_v=1\}$ 是 vertex cover, 故 $d^*=\tau(G)$. 合并强对偶即得
+\[
+\boxed{\nu(G)=p^*=d^*=\tau(G).}
+\]
+\paragraph{条件.}二分性用于 TU 整数性; 强对偶本身只保证 fractional matching 与 fractional vertex cover 的最优值相等.
+
+\subsubsection*{匹配算法}
+\begin{itemize}
+  \item \textbf{Kuhn:} 从每个未匹配左侧顶点用 DFS 搜 augmenting path, 必要时改配右侧顶点; 经典无权算法时间为 $O(VE)$.
+  \item \textbf{Hopcroft--Karp:} BFS 分层后用 DFS 同时找一组最短 augmenting paths, 时间为 $O(E\sqrt V)$, 空间为 $O(V+E)$.
+  \item \textbf{Hungarian/Kuhn--Munkres:} 在 $n\times n$ cost matrix 上求最小代价或最大权一对一 assignment, 时间为 $O(n^3)$. 两侧不等时补 dummy vertices, 并按目标设置代价.
+  \item \textbf{Edmonds blossom:} 一般图中收缩 odd alternating cycles; 经典最大基数算法时间为 $O(V^3)$.
+\end{itemize}
+\subsection{Flow}
+\subsubsection*{流网络}
+\paragraph{定义.}A directed flow network is $G=(V,E)$ with distinct source $s$, sink $t$, and capacities $c:E\to\mathbb R_{\ge0}$. A feasible flow is a function $f:E\to\mathbb R_{\ge0}$ satisfying $0\le f(u,v)\le c(u,v)$ and flow conservation at every $u\in V\setminus\{s,t\}$:
+\[
+\sum_{(u,v)\in E}f(u,v)-\sum_{(v,u)\in E}f(v,u)=0.
+\]
+Its value is the net flow leaving the source,
+\[
+|f|=\sum_{(s,v)}f(s,v)-\sum_{(v,s)}f(v,s).
+\]
+By conservation, this also equals the net flow entering $t$.
+
+\subsubsection*{最大流算法与整数边界}
+\paragraph{增广.}对原边 $(u,v)$, residual network 含容量为 $c(u,v)-f(u,v)$ 的 forward arc 和容量为 $f(u,v)$ 的 reverse cancellation arc. 沿 residual $s$-$t$ path 按瓶颈容量增广; forward arc 增流, reverse arc 撤销已有流, 流量值增加且容量约束和流量守恒保持. 若原图含反向边, 各 residual arc 需按对应原边分别记录.
+\paragraph{整数性.}若容量为整数且从零流开始, 每条 residual arc 的容量与每次增广的瓶颈均为整数, 因而流保持整数. 每次增广至少增加 $1$, 而流值有容量上界, 所以增广过程有限终止; 无 residual $s$-$t$ path 时, 后述定理的证明给出该流为最大流. 因此存在整数最大流.
+\paragraph{算法与复杂度.}
+\begin{itemize}
+  \item \textbf{Ford--Fulkerson:} 任取 residual path 增广. 整数容量下, 若最大流值为 $F$, 每次用 $O(E)$ 搜路时总时间为 $O(EF)$, 是关于容量的 pseudo-polynomial bound.
+  \item \textbf{Edmonds--Karp:} 每次用 BFS 找最短 residual path, 时间为 $O(VE^2)$.
+  \item \textbf{Dinic:} 构造 level graph 并发送 blocking flow, 一般图上时间为 $O(V^2E)$.
+\end{itemize}
+\paragraph{位长.}若复杂度按输入编码长度衡量, 应注意 $F$ 可能随容量数值而指数增长, 所以 $O(EF)$ 不一定是关于 bit length 的多项式界.
+
+\subsubsection*{割与最大流最小割}
+\paragraph{定义.}An $s$-$t$ cut is a partition $(S,T)$ of $V$ with $s\in S$ and $t\in T$. Its capacity counts only original arcs directed from $S$ to $T$:
+\[
+c(S,T)=\sum_{\substack{(u,v)\in E\\u\in S,\ v\in T}}c(u,v).
+\]
+The signed flow across the cut is
+\[
+f(S,T)=\sum_{\substack{(u,v)\in E\\u\in S,\ v\in T}}f(u,v)-
+\sum_{\substack{(u,v)\in E\\u\in T,\ v\in S}}f(u,v).
+\]
+对 $S$ 中各点的流量守恒求和得 $|f|=f(S,T)$. 正向流量不超过容量, 反向流量非负, 因此
+\[
+|f|=f(S,T)\le c(S,T).
+\]
+\paragraph{弱对偶等号条件.}差值可写成
+\[
+c(S,T)-|f|=
+\sum_{\substack{(u,v)\in E\\u\in S,\ v\in T}}\bigl(c(u,v)-f(u,v)\bigr)
++\sum_{\substack{(u,v)\in E\\u\in T,\ v\in S}}f(u,v).
+\]
+两组项均非负, 因此 $|f|=c(S,T)$ 当且仅当所有 $S\to T$ 边均饱和, 且所有 $T\to S$ 边流量为 $0$. 若等号成立, 该流和割即同时最优. 对任意流 $f'$ 和割 $(S',T')$, 弱对偶给出
+\[
+|f'|\le c(S,T)=|f|\le c(S',T').
+\]
+\paragraph{定理.}For every capacitated directed network,
+\[
+\boxed{\max_f|f|=\min_{(S,T)}c(S,T)}.
+\]
+\paragraph{证明.}上面的割上界给出任意流 $f$ 与割 $(S,T)$ 均满足 $|f|\le c(S,T)$. 取最大流 $f^*$; 容量约束使可行流集合闭且有界, 所以最大值可取. 若残量网络仍有 $s$-$t$ 路径, 沿其正瓶颈增广会提高流量, 与最大性矛盾. 令 $S$ 为残量网络中从 $s$ 可达的点集, $T=V\setminus S$. 所有原图中从 $S$ 到 $T$ 的边均饱和; 所有从 $T$ 到 $S$ 的边流量为零, 否则其反向残量边会使该点从 $s$ 可达. 因此 $|f^*|=c(S,T)$, 满足等号条件; 由上面的引理, $f^*$ 与 $(S,T)$ 分别是最大流和最小割.
+
+\subsubsection*{最小费用流}
+\paragraph{定义.}Min-cost flow minimizes $\sum_ew_ef_e$ subject to capacities, conservation, and a required value; integral capacities give an integral optimum.
+
+\subsubsection*{SSP 与势函数}
+\paragraph{算法.}Successive Shortest Path 每次沿最便宜的 residual path 增广. 若 residual cost 可为负但不存在负费用环, 先从 zero-cost super-source 运行 Bellman--Ford 求可行势函数 $\pi$, 并定义
+\[
+w_\pi(u,v)=w(u,v)+\pi(u)-\pi(v)\ge0.
+\]
+每次增广后, 计算 reduced shortest distance $\delta$, 并对可达顶点更新 $\pi(v)\gets\pi(v)+\delta(v)$, 不可达顶点保留旧势函数. 更新后 reduced cost 非负, 可继续使用 Dijkstra. 若需求流量 $F$ 为整数, 求势函数后 binary-heap SSP 时间为 $O(FE\log V)$, 另加初始 Bellman--Ford 的 $O(VE)$; min-cost flow 与 min-cost matching 均为多项式时间.
+
+\subsubsection*{流建模匹配}
+\paragraph{二分图匹配.}For bipartite $G=(L,R,E)$, use capacity-one edges $s\to L$, $L\to R$ for original edges, and $R\to t$; integral flow equals matching. Put costs on $L\to R$, send exactly $k$ units for min-cost $k$-matching, and report infeasible if max flow $<k$.
+
+\subsubsection*{流建模不相交路径}
+\paragraph{边与点容量.}Edge-disjoint paths use capacity-one original edges. For internally vertex-disjoint paths, split only each internal $v$ into $v_{in}\to v_{out}$ of capacity $1$ and leave $s,t$ unsplit; integral flow decomposition gives paths.
+
+\CheatModuleEnd
+\end{document}

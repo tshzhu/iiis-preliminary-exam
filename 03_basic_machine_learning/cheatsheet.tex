@@ -1,0 +1,823 @@
+% !TEX program = xelatex
+\documentclass[../00_cheatsheet/cheatsheet.tex]{subfiles}
+\begin{document}
+\CheatModuleBegin
+\section{03 Basic Machine Learning}
+
+\subsection{Bias--Variance Tradeoff}
+\subsubsection*{偏差方差分解}
+\paragraph{固定测试点.}设 $y_0=f(x_0)+\varepsilon_0$, 且 $\mathbb E[\varepsilon_0|x_0]=0$, $\operatorname{Var}(\varepsilon_0|x_0)=\sigma^2$, 测试噪声与训练集 $D$ 独立. 令 $\bar f(x_0)=\mathbb E_D\hat f_D(x_0)$. 在误差中加减 $\bar f(x_0)$ 和 $f(x_0)$, 交叉项期望为零, 因而
+$$
+\begin{aligned}
+\mathbb E_{D,\varepsilon_0}[(y_0-\hat f_D(x_0))^2\mid x_0]
+&=(\bar f(x_0)-f(x_0))^2\\[-1pt]
+&\quad+\operatorname{Var}_D(\hat f_D(x_0))+\sigma^2.
+\end{aligned}
+$$
+模型复杂度增加通常会降低 bias 并提高 variance. ERM 最小化 $\hat L=m^{-1}\sum_i\ell_i$, 而 test risk 为 $L=\mathbb E\ell$.
+\paragraph{条件分解.}设 $y_i=f(x_i)+\varepsilon_i$, 且估计量对响应 $y$ 线性:
+$$
+\hat f(x_0)=\sum_i\ell_i(x_0;X)y_i,\qquad m(X)=\sum_i\ell_i(x_0;X)f(x_i),
+$$
+给定设计矩阵 $X$ 后, 条件 bias 为 $B(X)=m(X)-f(x_0)$. 对 OLS, 令 $\phi_i=(1,x_i^T)^T$ 且 $\Phi$ 的行是 $\phi_i^T$, 则 $\ell_i=\phi_0^T(\Phi^T\Phi)^{-1}\phi_i$; 对 kNN, 最近的 $k$ 个样本权重为 $1/k$, 其余为 $0$. 若响应噪声独立且方差为 $\sigma^2$, 则
+$$
+\begin{aligned}
+\mathbb E[(\hat f(x_0)-f(x_0))^2\mid X]
+&=B(X)^2\\[-1pt]
+&\quad+\sigma^2\sum_i\ell_i(x_0;X)^2.
+\end{aligned}
+$$
+\paragraph{无条件分解.}对 $X$ 取期望并使用 total variance, 得
+$$
+\begin{aligned}
+\mathbb E[(\hat f(x_0)-f(x_0))^2]
+&=\underbrace{(\mathbb E_Xm(X)-f(x_0))^2}_{\text{squared bias}}\\[-1pt]
+&\quad+\underbrace{\operatorname{Var}_X(m(X))}_{\text{design variance}}\\[-1pt]
+&\quad+\underbrace{\sigma^2\mathbb E_X\sum_i\ell_i(x_0;X)^2}_{\text{noise variance}}.
+\end{aligned}
+$$
+其中 $\mathbb E_X[B(X)^2]=(\mathbb E_XB(X))^2+\operatorname{Var}_X(m(X))$. 因此 design variance 是条件 squared bias 的均值与无条件 squared bias 之间的差. 若目标是预测含噪声的测试响应, 还需在任一分解右侧加上 $\operatorname{Var}(\varepsilon_0|x_0)$.
+
+\subsection{Overfitting}
+\subsubsection*{模型选择与泛化}
+\paragraph{模型选择.}
+\begin{itemize}
+  \item Training error 衡量模型对训练集的拟合程度. 用 validation set 或 $k$-fold CV 选择模型复杂度; test set 仅用于最终报告.
+  \item Preprocessing、feature selection 和 tuning 都必须在每个 training fold 内拟合. Explicit penalty、early stopping 和受限模型结构可用于 regularization.
+\end{itemize}
+\paragraph{泛化界.}对有限 hypothesis class $|\mathcal H|=K$, 以至少 $1-\delta$ 的概率,
+$$
+\sup_{h\in\mathcal H}|\hat\epsilon(h)-\epsilon(h)|\le\sqrt{\frac{\log(2K/\delta)}{2m}};
+$$
+ERM 的 excess risk 至多为该上界的两倍. 训练误差低本身不能保证 population risk 低.
+
+\subsubsection*{PAC Learning}
+\paragraph{Definitions.}
+\begin{itemize}
+  \item \textbf{PAC:} In the realizable setting, for every $\epsilon,\delta\in(0,1)$, a learner uses a number of i.i.d. examples polynomial in $1/\epsilon$, $1/\delta$, and the class complexity, then returns $h$ with $R_D(h)\le\epsilon$ with probability at least $1-\delta$.
+  \item \textbf{Agnostic PAC:} Without assuming realizability, return $h$ satisfying $R_D(h)\le\inf_{g\in\mathcal H}R_D(g)+\epsilon$ with probability at least $1-\delta$.
+\end{itemize}
+
+\subsubsection*{Shattering and VC Dimension}
+\paragraph{Definitions.}
+\begin{itemize}
+  \item \textbf{Shattering:} $\mathcal H$ shatters a finite set $S$ if it realizes all $2^{|S|}$ binary labelings of $S$.
+  \item \textbf{VC dimension:} $\operatorname{VCdim}(\mathcal H)$ is the largest size of a set shattered by $\mathcal H$, or infinity if arbitrarily large finite sets can be shattered. In standard binary classification, finite VC dimension characterizes distribution-free PAC learnability.
+\end{itemize}
+
+\subsubsection*{No-Free-Lunch Theorem}
+\paragraph{解释.}Averaged uniformly over all binary target labelings, no learner can predict unseen labels better than chance without assumptions that restrict the target class or data distribution. For a fixed training sample and unseen point, pair target functions that agree on every training label but disagree at that point; the learner sees identical training data for the pair, so its prediction is wrong on at least one member. Successful learning therefore relies on inductive bias matched to structure in the data.
+
+\subsubsection*{交叉验证与 $k$ 的选择}
+\paragraph{定义.}将 training set 划分为 $k$ 个互不相交的 fold. 对每个 fold $j$, 用其余 $k-1$ 个 fold 训练, 并在 fold $j$ 上评估; 最后对 loss 求平均:
+$$
+\widehat R_{CV}(\lambda)=\frac1k\sum_{j=1}^k\widehat R_j(\lambda),
+$$
+选取平均 loss 最小的 hyperparameter $\lambda$, 再用全部 training data 重训. Test set 不参与选择; preprocessing 与 feature selection 只能在每个 training fold 内拟合.
+\paragraph{偏差方差权衡.}每个 fold 使用 $(k-1)n/k$ 个样本训练. $k$ 增大时, 训练样本量更接近全量数据, training-size bias 通常下降; 但各 fold 的训练集重叠更多, validation loss 相关性更强, 估计方差通常上升. 因此小 $k$ 通常偏差较高、方差较低; 大 $k$ 偏差较低、方差和计算成本较高. $k=5$ 或 $10$ 常作为折中.
+\paragraph{LOOCV.}Leave-one-out CV 对应 $k=n$, training-size bias 很小且没有随机 fold 划分, 但需要拟合 $n$ 次, 各训练集高度重叠, 也容易受单个 outlier 影响. 普通 $k$-fold 成本较低且往往更稳定, 代价是 training-size bias 较高.
+
+\subsubsection*{线性回归}
+\paragraph{无偏置模型.}设 $y=X\beta+\varepsilon$, $X\in\mathbb R^{n\times d}$. 用 least squares 拟合, 目标函数及梯度为
+$$
+J(\beta)=\frac12\|y-X\beta\|_2^2,\qquad
+\nabla J=X^T(X\beta-y).
+$$
+由 normal equation $X^TX\hat\beta=X^Ty$, 当 $\operatorname{rank}(X)=d$ 时,
+$$
+\boxed{\hat\beta=(X^TX)^{-1}X^Ty}.
+$$
+若 $X$ 秩亏, 则 $\hat\beta=X^+y$ 给出 minimum-norm least-squares 解.
+\paragraph{一维带偏置.}设 $y_i=wx_i+b+\varepsilon_i$, 最小化 $J(w,b)=\sum_i(y_i-wx_i-b)^2$. 正规方程给出 $\hat b=\bar y-\hat w\bar x$, 且
+$$
+\boxed{\hat w=\frac{\sum_i(x_i-\bar x)(y_i-\bar y)}{\sum_i(x_i-\bar x)^2}},\qquad
+\boxed{\hat b=\bar y-\hat w\bar x},
+$$
+条件是 $\sum_i(x_i-\bar x)^2>0$. 将设计扩充为 $[X\ \mathbf 1]$ 后, 这与无偏置公式一致.
+\subsubsection*{Gauss--Markov 定理}
+\paragraph{假设与结论.}固定 $X$, 假设 $\mathbb E[\varepsilon\mid X]=0$, $\operatorname{Cov}(\varepsilon\mid X)=\sigma^2I$, 且 $\operatorname{rank}(X)=d$. OLS 是 BLUE: 在所有满足 $AX=I_d$ 的线性无偏估计量 $Ay$ 中, 它的 covariance 在 PSD order 下最小,
+$$
+\operatorname{Cov}(Ay\mid X)-\operatorname{Cov}(\hat\beta\mid X)\succeq0.
+$$
+\paragraph{证明.}由 $AX=I_d$, 可写 $A=(X^TX)^{-1}X^T+C$, 且 $CX=0$. 因此 covariance gap 为 $\sigma^2CC^T\succeq0$, 证明 OLS 在所有线性无偏估计量中具有最小协方差. 证明不要求 $\varepsilon$ 服从正态分布.
+\subsubsection*{岭回归闭式解}
+\paragraph{闭式解.}对无截距模型加入 $\ell_2$ penalty:
+$$
+\begin{aligned}
+\hat w_\lambda&=\arg\min_w\frac12\|y-Xw\|_2^2+\frac\lambda2\|w\|_2^2,\\[-1pt]
+\hat w_\lambda&=(X^TX+\lambda I)^{-1}X^Ty,\quad \lambda>0.
+\end{aligned}
+$$
+当 $\lambda>0$ 时, penalty 使 normal matrix 可逆并收缩系数. 截距项应先中心化或不施加 penalty.
+
+\subsection{$k$-means}
+\subsubsection*{Describe $k$-means Clustering}
+\paragraph{目标与更新.}For binary assignments $r_{ij}$ with $\sum_jr_{ij}=1$, minimize
+$$
+J(r,\mu)=\sum_{i,j}r_{ij}\|x_i-\mu_j\|_2^2.
+$$
+\begin{enumerate}
+  \item Initialize $K$ centers, for example by selecting observations or using $k$-means++.
+  \item Assignment: with centers fixed, set $r_{ij}=1$ for a nearest center $j\in\arg\min_l\|x_i-\mu_l\|_2^2$, and $0$ otherwise.
+  \item Update: with assignments fixed, set $N_j=\sum_i r_{ij}$. For a nonempty cluster, solve $\nabla_{\mu_j}J=2\sum_i r_{ij}(\mu_j-x_i)=0$, hence $\mu_j=N_j^{-1}\sum_i r_{ij}x_i$; reinitialize an empty cluster.
+  \item Repeat assignment and update until labels stabilize, the objective improvement is small, or an iteration limit is reached. Each block step minimizes $J$ and cannot increase it, so the algorithm reaches a Lloyd fixed point but not necessarily the global minimum.
+\end{enumerate}
+\paragraph{数据预处理.}先插补或删除缺失值. 若特征单位或数值范围不同, 应做 scaling, 避免 Euclidean distance 被单一特征主导; squared distance 会放大 extreme outlier 的影响, 因此应检查异常值. 只有当数值均值和 Euclidean distance 能表达目标相似性时, 才适合使用 k-means.
+\paragraph{$K$ 值选择: silhouette.}对样本 $x_i$, 令 $a(i)$ 为它到同簇其他样本的平均距离, $b(i)$ 为它到其他簇样本的最小平均距离. Silhouette score 定义为
+$$
+s(i)=\frac{b(i)-a(i)}{\max\{a(i),b(i)\}}\in[-1,1].
+$$
+单样本簇约定 $s(i)=0$. 对每个候选 $K\ge2$ 运行 clustering, 再计算全体样本的平均分数; 平均 silhouette 越高, 通常表示簇内越紧凑、簇间越分离. 分数接近 $1$ 表示分离较好, 接近 $0$ 表示样本靠近边界, 小于 $0$ 可能代表分配不合理. 应比较多个候选 $K$ (最好使用多个初始化); silhouette 是选 $K$ 的诊断指标, 不保证识别真实簇数.
+\paragraph{优缺点.}
+\begin{itemize}
+  \item \textbf{优点:}算法简单、速度快且结果易解释; 每次 Lloyd iteration 的复杂度为 $O(nKd)$, assignment 和 update 都不会增加目标函数.
+  \item \textbf{局限:}需要预先指定 $K$; 初始化会影响局部解, 空簇需重新初始化. 基于 Euclidean squared distance 的划分偏好紧凑、近似球状的簇, 对特征尺度和 outlier 敏感.
+\end{itemize}
+
+\subsubsection*{$k$-means++ Initialization}
+\paragraph{算法与改进.}第一个中心从样本中均匀抽取. 已选中心集合记为 $C$, 并令 $D(x)=\min_{\mu\in C}\|x-\mu\|_2$. 此后按概率 $D(x)^2/\sum_zD(z)^2$ 抽取新中心, 直到选出 $K$ 个中心, 再执行标准 Lloyd iteration. 距离现有中心越远的点越容易成为新中心, 因此初始化更分散, 可减少随机初始化较差的情况. K-means++ 只改变初始化, 不改变 k-means 目标函数, 也不消除局部最优问题.
+
+\subsubsection*{层次聚类}
+\paragraph{凝聚式算法.}Agglomerative hierarchical clustering 从每个样本各自成簇开始, 每轮合并 linkage distance 最小的两个簇, 并记录合并距离; 直到只剩一个簇或达到停止条件. 合并过程形成 dendrogram, 之后可按指定簇数或距离阈值切割.
+\paragraph{Linkage 与比较.}对簇 $A,B$:
+$$
+\begin{aligned}
+d_{\mathrm{single}}(A,B)&=\min_{x\in A,y\in B}d(x,y),\\
+d_{\mathrm{complete}}(A,B)&=\max_{x\in A,y\in B}d(x,y),\\
+d_{\mathrm{average}}(A,B)&=\frac1{|A||B|}\sum_{x\in A}\sum_{y\in B}d(x,y).
+\end{aligned}
+$$
+Single linkage 可发现非球形簇, 但容易受噪声影响而出现 chaining; complete linkage 偏好紧凑簇, 但对 outlier 敏感; average linkage 是两者折中. Hierarchical clustering 无需预先指定 $K$, 但朴素实现需 $O(n^2)$ 距离存储且计算较慢; $k$-means 需预设 $K$, 每轮约 $O(nKd)$, 更适合较大数据集中的紧凑球状簇.
+
+\subsubsection*{Describe Gaussian Mixture Models}
+\paragraph{模型与 E 步.}Assume $x_i$ is generated by one of $K$ Gaussian components:
+$$
+p(x_i)=\sum_{j=1}^K\pi_j\mathcal N(x_i|\mu_j,\Sigma_j),\qquad \sum_j\pi_j=1.
+$$
+The latent component label makes the log likelihood a log of a sum. EM computes the posterior responsibility
+$$
+\gamma_{ij}=P(z_i=j|x_i,\theta)=\frac{\pi_j\mathcal N(x_i|\mu_j,\Sigma_j)}{\sum_l\pi_l\mathcal N(x_i|\mu_l,\Sigma_l)},\qquad N_j=\sum_i\gamma_{ij}.
+$$
+\paragraph{M 步与算法.}Maximizing the expected complete-data log likelihood gives
+$$
+\begin{aligned}
+\pi_j&=\frac{N_j}{n},\qquad
+\mu_j=\frac1{N_j}\sum_i\gamma_{ij}x_i,\\[-1pt]
+\Sigma_j&=\frac1{N_j}\sum_i\gamma_{ij}(x_i-\mu_j)(x_i-\mu_j)^T.
+\end{aligned}
+$$
+Initialize $(\pi_j,\mu_j,\Sigma_j)$, then alternate the responsibility calculation and weighted updates until the log-likelihood change is small. Assignments are soft. Full-covariance GMM 拟合成本更高, covariance 也可能退化, 因而常需 covariance regularization.
+\paragraph{与 $k$-means 的关系.}若 mixture weights 相等, 且所有 covariance 固定为 $\sigma^2I$, 则当 $\sigma^2\to0$ 时, 每个 responsibility $\gamma_{ij}$ 都集中到最近的均值. 将 soft responsibility 取此 hard-assignment 极限后, GMM 的均值更新就退化为 k-means 的 centroid 更新. 因而 k-means 是 equal-weight、spherical、zero-variance GMM 的 hard-assignment 特例, 而非一般 GMM. GMM 还能表示 soft overlap、不等 mixture weights 和 ellipsoidal clusters.
+
+\subsection{$k$-NN}
+\subsubsection*{Describe $k$-Nearest Neighbors}
+\paragraph{算法与复杂度.}保存训练集. 对 query 找到距离最近的 $k$ 个 feature vector (量纲不同时先 scale features), 分类时多数投票, 回归时取邻居均值. Naive query 的时间和存储复杂度分别为 $O(nd)$ 与 $O(nd)$. 小 $k$ 更局部, bias 较低但 variance 较高; 大 $k$ 更平滑, bias 较高但 variance 较低.
+
+\subsubsection*{$k$-NN 泛化误差界推导}
+\paragraph{Bayes 风险界.}令 $\eta(x)=P(Y=1|X=x)$, $b(x)=\min\{\eta(x),1-\eta(x)\}$, 则 Bayes risk 为 $R^*=\mathbb E[b(X)]$. 假设局部样本密度足够, $k$ 固定且 $n\to\infty$, 最近邻趋近 $x$, 标签极限分布为 $\mathrm{Bernoulli}(\eta(x))$.
+\begin{enumerate}
+  \item 若 $\eta(x)\le1/2$, 令 $M$ 为正类邻居数. 多数投票出错要求 $M\ge k/2$ (平票计为错误); 由 Markov inequality,
+  $$P(\mathrm{kNN\ error}|X=x)\le P(M\ge k/2)\le\frac{\mathbb E[M]}{k/2}=2\eta(x)=2b(x).$$
+  \item 若 $\eta(x)>1/2$, 对负类应用同样论证, 得 $P(\mathrm{kNN\ error}|X=x)\le2(1-\eta(x))=2b(x)$.
+  \item 对 $X$ 积分, 得局部极限风险关系 $R^*\le R_{kNN}^\infty\le2R^*$. 这是渐近结论, 不是 finite-sample bound.
+\end{enumerate}
+
+\subsection{PCA}
+\subsubsection*{PCA 与 Rayleigh--Ritz}
+\paragraph{流程.}For row samples $x_i\in\mathbb R^d$, compute $\mu=n^{-1}\sum_i x_i$, center $x_i^c=x_i-\mu$, and form $S=n^{-1}\sum_i x_i^c(x_i^c)^T$. Eigendecompose
+$$
+S=V\operatorname{diag}(\lambda_1,\ldots,\lambda_d)V^T,\qquad \lambda_1\ge\cdots\ge\lambda_d\ge0.
+$$
+Take $U=V_{:,1:r}$; the low-dimensional coordinate and reconstruction are $z_i=U^Tx_i^c$ and $\hat x_i=\mu+Uz_i=\mu+UU^Tx_i^c$. Centered-data SVD gives the same principal subspace.
+\paragraph{Rayleigh--Ritz 定理.}For symmetric $S$ with eigenvalues $\lambda_1\ge\cdots\ge\lambda_d$, the Rayleigh quotient theorem states $\max_{\|u\|_2=1}u^TSu=\lambda_1$. Its Ky Fan subspace form states that for $U\in\mathbb R^{d\times r}$ with $U^TU=I_r$,
+$$
+\max_{U^TU=I_r}\operatorname{tr}(U^TSU)=\sum_{j=1}^r\lambda_j,
+$$
+\paragraph{上界证明.}令 $W=V^TU$, $a_i=\sum_{j=1}^r w_{ij}^2=(WW^T)_{ii}$. 因 $WW^T$ 是 orthogonal projector, $0\le a_i\le1$, 且 $\sum_i a_i=\operatorname{tr}(WW^T)=r$. 因此
+$$
+\operatorname{tr}(U^TSU)=\sum_i\lambda_i a_i
+=\sum_i(\lambda_i-\lambda_r)a_i+\lambda_r r
+\le\sum_{i=1}^r\lambda_i.
+$$
+当 $r<d$ 且 $\lambda_r>\lambda_{r+1}$ 时, maximizer 为 $U=V_{:,1:r}Q$, 其中 $Q$ 是 orthogonal matrix, principal subspace 唯一. 若 $\lambda_r=\lambda_{r+1}$, 截断位置存在重复特征值, 因而可能有多个最优子空间和 basis.
+\paragraph{最大投影方差.}投影后的 normalized total variance 为
+$$
+\frac1n\sum_i\|U^Tx_i^c\|_2^2=\operatorname{tr}(U^TSU).
+$$
+因此 Rayleigh--Ritz 保证 PCA 取前 $r$ 个 eigenvectors, 使投影方差最大.
+\paragraph{最小重构误差.}因 $UU^T$ 是 orthogonal projector,
+$$
+\begin{aligned}
+\frac1n\sum_i\|x_i^c-UU^Tx_i^c\|_2^2
+&=\frac1n\sum_i\|x_i^c\|_2^2-\frac1n\sum_i\|U^Tx_i^c\|_2^2\\[-1pt]
+&=\operatorname{tr}(S)-\operatorname{tr}(U^TSU).
+\end{aligned}
+$$
+第一项与 $U$ 无关, 所以最小化 reconstruction error 等价于最大化投影方差, 最小 average error 为 $\sum_{j=r+1}^d\lambda_j$. 重构原始样本时再加回 $\mu$.
+
+\subsection{Random Forest}
+\subsubsection*{决策树算法与划分标准}
+\paragraph{贪心建树.}在样本集为 $I$ 的节点, 枚举候选测试 $s$, 将样本划分为子集 $I_v$, 其权重为 $q_v=|I_v|/|I|$. 选择 impurity 或 loss reduction 最大的测试:
+$$
+\Delta L(s)=L(I)-\sum_vq_vL(I_v).
+$$
+数值特征的候选 threshold 取排序后相邻取值之间. 递归分裂直到节点纯、没有有效分裂或满足 stopping rule; 长成的树还可再剪枝. Classification leaf 预测多数类; regression leaf 在 squared loss 下预测均值, 在 absolute loss 下预测中位数. Greedy split 不保证全局最优树.
+\paragraph{Entropy 与 information gain.}设节点 $I$ 中有 $C$ 个类别, $p_c$ 是类别 $c$ 的比例:
+$$
+\begin{aligned}
+H(I)&=-\sum_{c=1}^Cp_c\log_2p_c,\qquad 0\log_2 0:=0,\\[-1pt]
+\mathrm{IG}(s)&=H(I)-\sum_vq_vH(I_v).
+\end{aligned}
+$$
+纯节点的 entropy 为 $0$; 类别均匀时达到最大值 $\log_2C$. Information gain 是按子节点样本量加权的 label uncertainty 降幅, 选择 gain 最大的划分. 若特征取值很多, 它容易把数据切成大量小而纯的子节点, 因而偏好 high-cardinality feature.
+\paragraph{Gain ratio.}C4.5 用划分自身的 entropy 对 information gain 归一化:
+$$
+\mathrm{SplitInfo}(s)=-\sum_vq_v\log_2q_v,\qquad
+\mathrm{GainRatio}(s)=\frac{\mathrm{IG}(s)}{\mathrm{SplitInfo}(s)}.
+$$
+这能缓解 raw information gain 对 high-cardinality feature 的偏好. 但当 $\mathrm{SplitInfo}$ 很小时, ratio 可能反而偏好这种划分. 因此标准 C4.5 先保留 information gain 不低于候选平均值的划分, 再选择 gain ratio 最大者.
+\paragraph{Gini 与 CART 分类.}节点 $I$ 的 Gini impurity 及其分裂下降量定义为
+$$
+G(I)=1-\sum_cp_c^2,\qquad
+\Delta G(s)=G(I)-\sum_vq_vG(I_v).
+$$
+Gini impurity 等于从节点类别分布独立抽取两个标签、两者不同的概率. 纯节点时为 $0$, 均匀分布时达到 $1-1/C$. CART classification 选择 Gini decrease 最大的 binary split. Gini 不需要计算 logarithm, 成本较低; entropy 与 Gini 通常给出相近结果, 没有一个在所有数据上都占优.
+\paragraph{CART 回归.}Squared-error loss 下, leaf 预测均值 $\bar y_I$, impurity 为
+$$
+\mathrm{SSE}(I)=\sum_{i\in I}(y_i-\bar y_I)^2.
+$$
+选择 weighted SSE reduction 最大的 binary split, 等价于最小化加权子节点 SSE. 若使用 absolute-error loss, leaf 改为预测中位数, 对极端响应更不敏感.
+\paragraph{ID3, C4.5, CART.}
+\begin{itemize}
+  \item \textbf{ID3:} 每个节点选 information gain 最大的 categorical feature 做 multiway split, 再递归建树. 算法简单且易解释, 但 raw gain 偏好取值多的特征; 基础 ID3 对连续特征处理有限且没有标准 pruning, 容易过拟合.
+  \item \textbf{C4.5:} 在 ID3 上加入 gain ratio, 连续特征 threshold, missing-value handling 和 post-pruning. 它支持混合类型特征并能控制过拟合, 但划分评分与剪枝更复杂; gain ratio 对小 SplitInfo 的偏好仍需用平均 gain filter 缓解.
+  \item \textbf{CART:} 递归做 binary split, classification 用 Gini decrease, regression 用 weighted SSE reduction; cost-complexity pruning 最小化 $R(T)+\alpha|T|$, 其中 $|T|$ 为 leaf 数, $\alpha$ 用 validation 或 cross-validation 选择. CART 在同一框架中支持分类和回归, 但 binary split 可能导致树更深, greedy 建树也有较高 variance.
+\end{itemize}
+
+\subsubsection*{Ensemble Learning}
+\paragraph{三种框架.}
+\begin{itemize}
+  \item \textbf{Bagging:} Draw bootstrap samples, fit the same base-learning procedure independently and in parallel, then average regression predictions or vote for classification.
+  \item \textbf{Boosting:} Add base learners sequentially. Each round reweights errors (AdaBoost) or fits the current negative gradient (gradient boosting), and the ensemble is a weighted additive model.
+  \item \textbf{Stacking:} Fit diverse base models, collect their out-of-fold predictions on the training set, and train a meta-learner on these predictions. At test time, feed the refitted base models' predictions to the meta-learner; out-of-fold training predictions prevent leakage from in-sample fit.
+\end{itemize}
+\paragraph{偏差方差与基学习器.}在 squared loss 下, test error 分解为 squared bias, variance 和 irreducible noise. 若 $B$ 个预测器的 variance 均为 $\sigma^2$, 两两 error correlation 均为 $\rho$,
+$$
+\operatorname{Var}\left(\frac1B\sum_{b=1}^B\hat f_b\right)
+=\rho\sigma^2+\frac{1-\rho}{B}\sigma^2.
+$$
+若各预测器均值相同, averaging 保持均值与 bias 不变, 同时压低不相关的 variance; correlation 越高, 收益越小. 因此 bagging 常搭配表达能力强、bias 低但 variance 高的基学习器, 如深树. Boosting 逐轮修正误差, 通常降低 bias; 轮数过多也可能提高 variance 并拟合噪声, 所以常使用简单的 weak learners 控制每一步. AdaBoost 还要求每轮 weighted error 小于 $1/2$ (必要时翻转预测). 这是常见设计倾向, 并非算法的硬性限制.
+
+\subsubsection*{Bagging and Random Forests}
+\paragraph{多数投票误差界.}设 $B$ 个 binary classifiers 独立, 且错误率均为 $p<1/2$. 多数投票出错要求至少一半分类器出错, Hoeffding inequality 给出
+$$P(\mathrm{majority\ error})\le\exp[-2B(1/2-p)^2],$$
+因此独立错误下, 多数投票的错误率随 $B$ 指数下降; 若错误相关, 收益会减弱.
+\paragraph{随机森林.}Random forest 对 bootstrap 样本训练多棵深树, 并在每个节点只从随机抽取的特征子集中寻找 split. 这会降低树间 correlation $\rho$, 同时保留低 bias 的单树; 分类取多数投票, 回归取均值. Out-of-bag 样本可用于估计误差.
+
+\subsection{AdaBoost}
+\subsubsection*{AdaBoost}
+\paragraph{加法模型与权重.}令标签和弱分类器输出 $y_i,f_k(x_i)\in\{-1,+1\}$, 初始化 $F_0=0$, 并最小化 exponential loss $L(F)=N^{-1}\sum_i e^{-y_iF(x_i)}$. 第 $k$ 轮开始前, 每个样本的 loss contribution 和归一化权重为
+$$w_{k,i}=\frac1N e^{-y_iF_{k-1}(x_i)},\qquad \bar w_{k,i}=\frac{w_{k,i}}{W_k},\quad W_k=\sum_iw_{k,i}.$$
+加入候选项 $\alpha f$ 后, $L(F_{k-1}+\alpha f)=W_k\sum_i\bar w_{k,i}e^{-\alpha y_if(x_i)}$. 因而此前分类器通过当前样本权重影响下一轮弱学习器.
+\paragraph{弱学习器与 $\alpha_k$ 推导.}定义 weighted error $\epsilon(f)=\sum_i\bar w_{k,i}\mathbf1\{y_if(x_i)=-1\}$. 因 $y_if(x_i)\in\{-1,+1\}$,
+$$
+\begin{aligned}
+\sum_i\bar w_{k,i}e^{-\alpha y_if(x_i)}
+&=(1-\epsilon(f))e^{-\alpha}+\epsilon(f)e^\alpha\\
+&=e^{-\alpha}+(e^\alpha-e^{-\alpha})\epsilon(f).
+\end{aligned}
+$$
+当 $\alpha>0$ 时, $\epsilon(f)$ 的系数为正, 所以选取 weighted error 最小的 $f_k$, 并令 $e_k=\epsilon(f_k)$. 固定 $f_k$ 后对 $\alpha$ 求导:
+$$g_k'(\alpha)=-(1-e_k)e^{-\alpha}+e_ke^\alpha=0
+\quad\Longrightarrow\quad
+\boxed{\alpha_k=\frac12\ln\frac{1-e_k}{e_k}}.$$
+要求 $0<e_k<1/2$; 若 $e_k>1/2$, 翻转 $f_k$ 后再更新; $e_k=1/2$ 时没有有效下降.
+\paragraph{权重递推与输出.}用 learning rate $0<\nu\le1$ 缩放 full-step 系数, 并记 margin $m_{k,i}=y_if_k(x_i)\in\{-1,+1\}$. 加法模型与样本权重统一写为
+$$
+\begin{aligned}
+F_k&=F_{k-1}+\nu\alpha_kf_k,\\[-1pt]
+\bar w_{k+1,i}&=\frac{\bar w_{k,i}e^{-\nu\alpha_km_{k,i}}}{Z_{k,\nu}},\\[-1pt]
+Z_{k,\nu}&=\sum_i\bar w_{k,i}e^{-\nu\alpha_km_{k,i}}.
+\end{aligned}
+$$
+当 $\nu=1$ 时恢复标准 AdaBoost 更新, 且 $Z_{k,1}=2\sqrt{e_k(1-e_k)}$. 初始化 $\bar w_{1,i}=1/N$, 每轮依次拟合弱分类器、计算 $\alpha_k$ 并更新权重; 最终输出 $H(x)=\operatorname{sign}F_K(x)$.
+\paragraph{优缺点与 learning-rate 正则化.}AdaBoost 能将一系列 weak classifiers 组合成准确的 additive predictor, 并逐轮关注难例. 各轮依赖前一轮的权重, 因此无法并行训练; 被反复加权的错标或极端样本可能主导训练, 导致过拟合. 上面的闭式 $\alpha_k$ 是 full-step optimum; $\nu<1$ 刻意缩小步长, 通常需要更多轮, 起到 regularization 作用. Learning rate 和轮数应联合选择; shrinkage 可能改善泛化, 但不作保证.
+
+\subsection{Gradient Boosting}
+\subsubsection*{Gradient Boosting and GBDT}
+\paragraph{初始化.}取常数模型使训练损失最小:
+$$F_0(x)=\arg\min_c\sum_{i=1}^n\ell(y_i,c).$$
+Squared loss 下 $F_0=\bar y$; binary logistic loss 且 $y_i\in\{0,1\}$ 时, $F_0=\log(N_1/N_0)$, 其中 $N_1,N_0$ 分别为正负样本数.
+\paragraph{迭代算法.}对 differentiable loss $\ell$, 依次执行:
+\begin{enumerate}
+  \item 在当前模型 $F_{t-1}$ 处计算 negative-gradient pseudo-residual:
+  $$r_{it}=-\left.\frac{\partial\ell(y_i,F(x_i))}{\partial F(x_i)}\right|_{F=F_{t-1}}.$$
+  \item 用浅层 regression tree $h_t$ 拟合 $(x_i,r_{it})$, 即近似求解 $\min_{h\in\mathcal T}\sum_i(r_{it}-h(x_i))^2$.
+  \item 用原始 loss 做 line search, $\gamma_t=\arg\min_\gamma\sum_i\ell(y_i,F_{t-1}(x_i)+\gamma h_t(x_i))$, 然后更新 $F_t(x)=F_{t-1}(x)+\eta\gamma_t h_t(x)$, 其中 $0<\eta\le1$ 是 shrinkage.
+\end{enumerate}
+Half-squared loss 下 $r_{it}=y_i-F_{t-1}(x_i)$; binary logistic loss 下令 $p_i=\sigma(F_{t-1}(x_i))$, 则 $r_{it}=y_i-p_i$. Shrinkage、限制 tree depth 和 early stopping 可控制过拟合. 此处 line-search step $\gamma_t$ 与下文二阶 tree 的 leaf penalty $\gamma$ 不同.
+\paragraph{与 AdaBoost 的关系.}AdaBoost 在 binary classification 下逐步加上 $\{-1,+1\}$ weak learner, 通过 exponential loss 重加权样本, 并可闭式求出 learner coefficient. GBDT 则对选定的 differentiable loss 做 functional gradient descent, 用回归树拟合 pseudo-residual, 再选择能降低原 loss 的 leaf value. 使用 exponential loss 时, 梯度权重对应 AdaBoost 的样本重加权; GBDT 将这一思路推广到其他 loss 和回归任务.
+\paragraph{二阶树分裂推导.}在当前预测处令 $g_i=\partial_F\ell_i$, $h_i=\partial_F^2\ell_i$. 对叶 $j$ 定义 $G_j=\sum_{i\in I_j}g_i$, $H_j=\sum_{i\in I_j}h_i$; 则
+$$
+\begin{aligned}
+w_j^*&=-\frac{G_j}{H_j+\lambda},\\
+\mathrm{Gain}
+&=\frac12\biggl[\frac{G_L^2}{H_L+\lambda}+\frac{G_R^2}{H_R+\lambda}\\[-1pt]
+&\hspace{2em}-\frac{G^2}{H+\lambda}\biggr]-\gamma.
+\end{aligned}
+$$
+只采用 positive-gain split. 较小的 $\eta$ 通常需要更多轮; 限制树深、subsampling 和 early stopping 可控制过拟合.
+
+\subsection{Expectation Maximization}
+\subsubsection*{熵与 KL 散度}
+\paragraph{定义.}离散分布 $P=(p_i)$ 和 $Q=(q_i)$ 的 entropy 与 KL divergence 定义为
+$$
+H(P)=-\sum_i p_i\log p_i,\qquad
+D_{\mathrm{KL}}(P\|Q)=\sum_i p_i\log\frac{p_i}{q_i}.
+$$
+logarithm 底数决定单位; 使用自然对数时单位为 nats.
+\paragraph{解释.}Entropy 衡量单个分布的不确定性. 若有 $M$ 个结果, 对均匀分布 $U$, $D_{\mathrm{KL}}(P\|U)=\log M-H(P)\ge0$, 因而 $H(P)\le\log M$; 当 $p_i=1/M$ 时取等号. KL divergence 衡量两个分布的有向差异, 非负且通常不对称; $D_{\mathrm{KL}}(P\|Q)=0$ 当且仅当 $P=Q$. Cross-entropy 满足 $H(P,Q)=H(P)+D_{\mathrm{KL}}(P\|Q)$, 所以固定 $P$ 时, 最小化关于 $Q$ 的 cross-entropy 等价于最小化 KL divergence. 题目中的例子为 $D_{\mathrm{KL}}(\mathcal N(0,1)\|\mathcal N(1,1))=1/2$.
+
+\subsubsection*{Describe the EM Algorithm}
+\paragraph{一般形式.}For observed data $X$ and latent variable $Z$, define
+$$
+Q(\theta|\theta_t)=\mathbb E_{p(Z|X,\theta_t)}[\log p(X,Z|\theta)].
+$$
+\begin{enumerate}
+  \item E-step: set $q_t(Z)=p(Z|X,\theta_t)$.
+  \item M-step: choose $\theta_{t+1}\in\arg\max_\theta Q(\theta|\theta_t)$.
+\end{enumerate}
+\subsubsection*{EM 似然单调性证明}
+\paragraph{似然下界.}对任意 $q$, 定义 $\mathcal F(q,\theta)=\mathbb E_q[\log p(X,Z|\theta)]+H(q)$. 由 posterior identity,
+$$
+\ell(\theta):=\log p(X|\theta)=\mathcal F(q,\theta)+\operatorname{KL}(q\|p(Z|X,\theta)).
+$$
+取 $q_t=p(Z|X,\theta_t)$ 时, 旧参数处下界取等号. M-step 中 entropy term 固定, 且 $\operatorname{KL}\ge0$, 因此
+$$
+\ell(\theta_{t+1})\ge\mathcal F(q_t,\theta_{t+1})\ge\mathcal F(q_t,\theta_t)=\ell(\theta_t).
+$$
+所以 exact EM 的 observed log likelihood 单调不减. 若 $\ell$ 有上界, likelihood 数值收敛, 但这本身不保证参数收敛, 也不保证极限是 global maximum. 在 standard regularity conditions 下, accumulation points 是 stationary points. GMM 的某个 component covariance 可能塌缩到单个数据点, 使 likelihood 无界; 需要约束或 regularize covariance 才能使用有界性结论.
+
+\subsubsection*{MH 与 Gibbs 采样}
+\paragraph{目标与细致平衡.}给定 proper target $\pi(x)\propto\tilde\pi(x)$, MCMC 构造 Markov kernel $P$. 若满足 detailed balance,
+$$
+\pi(x)P(x,y)=\pi(y)P(y,x)
+$$
+对 $x$ 求和或积分即可得到 $\pi$ 是 stationary distribution. Detailed balance 是充分条件, 但非必要条件. 若链 irreducible、aperiodic 且 positive Harris recurrent, 则 $\mathcal L(X_t)\to\pi$; 对 $\pi$-integrable 的 $g$, sample average 几乎必然收敛到 $\mathbb E_\pi g$.
+\paragraph{Metropolis--Hastings.}从 $q(\cdot|x)$ 提议 $y$, 并以如下 acceptance probability 接受:
+$$
+\alpha(x,y)=\min\left\{1,\frac{\tilde\pi(y)q(x|y)}{\tilde\pi(x)q(y|x)}\right\}.
+$$
+Target 的 normalization constant 会抵消. 使用时需保证 target proper, 正反向 proposal probability 可计算, 且所得 Markov chain 在 target support 上 irreducible.
+\paragraph{MH 细致平衡证明.}对 $x\ne y$,
+$$
+\pi(x)q(y|x)\alpha(x,y)=\min\{\pi(x)q(y|x),\pi(y)q(x|y)\}.
+$$
+右侧关于 $x,y$ 对称, 故满足 detailed balance; rejection 对应 self-transition.
+\paragraph{MH 伪代码.}
+\begin{enumerate}
+  \item Initialize $x$; at each step draw $y\sim q(\cdot|x)$ and compute $a=\alpha(x,y)$.
+  \item Draw $u\sim\mathrm{Uniform}(0,1)$; set $x\leftarrow y$ if $u\le a$, otherwise keep $x$; record $x$.
+\end{enumerate}
+\paragraph{Gibbs Sampling.}若每个 full conditional $\pi(x_i|x_{-i})$ 都 proper 且可直接采样, 就逐坐标更新.
+\paragraph{Gibbs 不变性证明.}对只在坐标 $i$ 上不同的 $x,x'$,
+$$
+\pi(x)P_i(x,x')
+=\pi(x_{-i})\pi(x_i|x_{-i})\pi(x_i'|x_{-i})
+=\pi(x')P_i(x',x).
+$$
+该等式证明每个坐标更新核满足 detailed balance 并保持 $\pi$ 不变. systematic sweep 是多个不变核的组合, 因而也保持 $\pi$ 不变, 但通常不再 reversible.
+\paragraph{Gibbs 伪代码.}
+\begin{enumerate}
+  \item Initialize $x=(x_1,\ldots,x_d)$.
+  \item For each sweep, in a fixed or random order, draw $x_i\sim\pi(\cdot|x_{-i})$ for each $i$; record the completed state.
+\end{enumerate}
+\paragraph{优缺点与慢混合.}
+\begin{itemize}
+  \item \textbf{MH:} 只需 target density 的比例值, 但 proposal 不合适会导致频繁拒绝或高 autocorrelation. 步长太小移动慢, 太大则容易被拒绝.
+  \item \textbf{Gibbs:} 有可直接采样的 conditionals 时无需 rejection 且单步成本低, 但在强相关、狭窄 valley、分离 mode 或 bottleneck 下, 单坐标更新混合很慢.
+  \item \textbf{改善混合:} Acceptance rate 高不代表 effective sample size 高. Gibbs 可用 blocking 或 reparameterization; MH 可用 preconditioning 或更合适的 proposal. 高维和尺度不佳也会拖慢 random-walk MH.
+\end{itemize}
+
+\subsection{(Stochastic) Gradient Descent}
+\subsubsection*{Gradient Descent and Stochastic Gradient Descent}
+\paragraph{更新.}GD uses $w_{t+1}=w_t-\eta_t\nabla f(w_t)$. SGD uses an unbiased mini-batch estimate $G_t$ with $\mathbb E[G_t|w_t]=\nabla f(w_t)$. For $L$-smooth $f$,
+$$f(x-\eta\nabla f(x))\le f(x)-\eta(1-L\eta/2)\|\nabla f(x)\|^2,\quad 0<\eta<2/L.$$
+\paragraph{条件与反传.}若 objective 为 $\mu$-strongly convex 且 smooth, GD 线性收敛; convex smooth GD 的 rate 为 $O(1/T)$. Stochastic gradient 在 bounded variance 下通常需要递减 step size, 才能得到常见的 $O(T^{-1/2})$ rate. 对 neural network, $z^l=W^la^{l-1}+b^l$, $a^l=\phi_l(z^l)$,
+$$\delta^l=(W^{l+1})^T\delta^{l+1}\odot\phi_l'(z^l),\quad \nabla_{W^l}\mathcal L=\delta^l(a^{l-1})^T,\quad \nabla_{b^l}\mathcal L=\delta^l.$$
+Softmax with cross-entropy has output gradient $p-y$.
+
+\subsection{Support Vector Machines}
+\subsubsection*{线性 SVM}
+\paragraph{最大间隔推导.}令 $f(x)=w^Tx+b$, $y_i\in\{-1,+1\}$. geometric margin 为
+$$
+\gamma(w,b)=\frac{\min_i y_i(w^Tx_i+b)}{\|w\|}.
+$$
+正比例缩放不改变分类边界. 取 canonical scale $\min_i y_i(w^Tx_i+b)=1$, 则约束变为 $y_i(w^Tx_i+b)\ge1$. 最大化 $\gamma=1/\|w\|$ 等价于求解 hard-margin primal:
+$$
+\boxed{\min_{w,b}\frac12\|w\|^2\quad\mathrm{s.t.}\quad y_i(w^Tx_i+b)\ge1.}
+$$
+Hard margin 要求数据线性可分.
+\paragraph{硬间隔对偶.}对 primal 约束引入 $\alpha_i\ge0$, 再对 Lagrangian 关于 $w,b$ 最小化, 得
+$$
+\begin{aligned}
+\max_{\alpha}\quad&\sum_i\alpha_i-\frac12\sum_{i,j}\alpha_i\alpha_jy_iy_jx_i^Tx_j\\[-1pt]
+\mathrm{s.t.}\quad&\alpha_i\ge0,\qquad \sum_i\alpha_i y_i=0.
+\end{aligned}
+$$
+由 KKT 条件 $\alpha_i[y_i(w^Tx_i+b)-1]=0$, 得 $\alpha_i>0$ 的样本是 support vectors.
+\paragraph{软间隔 primal 与 hinge loss.}引入松弛变量 $\xi_i\ge0$:
+$$
+\begin{aligned}
+\min_{w,b,\xi}\quad&\frac12\|w\|^2+C\sum_i\xi_i\\[-1pt]
+\mathrm{s.t.}\quad&y_i(w^Tx_i+b)\ge1-\xi_i,\quad \xi_i\ge0.
+\end{aligned}
+$$
+固定 $(w,b)$ 时, 最小可行松弛量为 $\xi_i=[1-y_i(w^Tx_i+b)]_+$, 因而等价的 hinge-loss 形式为
+$$
+\boxed{\min_{w,b}\frac12\|w\|^2+C\sum_i[1-y_i(w^Tx_i+b)]_+},\qquad [z]_+=\max(0,z).
+$$
+\paragraph{软间隔对偶与 KKT.}消去 primal variables 后, soft-margin dual 为
+$$
+\begin{aligned}
+\max_{\alpha}\quad&\sum_i\alpha_i-\frac12\sum_{i,j}\alpha_i\alpha_jy_iy_jx_i^Tx_j\\[-1pt]
+\mathrm{s.t.}\quad&0\le\alpha_i\le C,\qquad \sum_i\alpha_i y_i=0.
+\end{aligned}
+$$
+Stationarity 给出 $w=\sum_i\alpha_i y_i x_i$. 令 $m_i=y_i(w^Tx_i+b)$, 一般 KKT 情形为 $m_i>1\Rightarrow\alpha_i=0$, $m_i=1\Rightarrow0<\alpha_i<C$, $m_i<1\Rightarrow\alpha_i=C$; $m_i<0$ 表示误分类. 退化边界需直接检查. SMO 每次更新两个 multiplier, 并保持 $\sum_i\alpha_i y_i=0$.
+
+\subsubsection*{Perceptron Classification}
+\paragraph{线性损失.}For $f(x)=w^Tx+b$ and $y_i\in\{-1,+1\}$, predict $\operatorname{sign}(f(x))$. A mistake has $y_if(x_i)\le0$; the perceptron loss is the negative functional margin
+$$
+\begin{aligned}
+L_p(w,b)&=-\sum_{i\in M}y_i f(x_i)\\[-1pt]
+&=\sum_i[-y_i f(x_i)]_+,\qquad [z]_+=\max(0,z).
+\end{aligned}
+$$
+It is a convex piecewise-linear zero-margin hinge loss without L2 regularization; it is not the normalized geometric distance. At margin zero, choose the active hinge subgradient to match the update rule.
+\paragraph{SGD 更新推导.}单样本满足 $y_if(x_i)<0$ 时, 对 $(w,b)$ 的一个 subgradient 为 $(-y_ix_i,-y_i)$; 在等号处, 该向量仍是 hinge loss 的合法 subgradient. 因而取 $\eta>0$ 得
+$$
+\boxed{w\leftarrow w+\eta y_i x_i,\qquad b\leftarrow b+\eta y_i}
+$$
+on a mistake, and no update when it is correctly classified.
+\paragraph{算法.}Initialize $w=0,b=0$; scan the training set repeatedly in any order and apply the update whenever $y_i(w^Tx_i+b)\le0$; stop after a full pass with no update. It is online and needs only the current sample, but may cycle on nonseparable data.
+\paragraph{Novikoff 收敛证明.}记 $\tilde x_i=(x_i^T,1)^T$, $\tilde w=(w^T,b)^T$. 假设 $\|\tilde x_i\|\le R$, 且存在 unit separator $\tilde w^*$ 使 $y_i\tilde w^{*T}\tilde x_i\ge\gamma>0$. 第 $t$ 次犯错时令 $z_t=y_t\tilde x_t$, 更新 $\tilde w_{t+1}=\tilde w_t+\eta z_t$. 此时 $\langle\tilde w^*,z_t\rangle\ge\gamma$, $\langle\tilde w_t,z_t\rangle\le0$, $\|z_t\|\le R$, 因此
+$$
+\begin{aligned}
+\langle\tilde w_{t+1},\tilde w^*\rangle
+&\ge\langle\tilde w_t,\tilde w^*\rangle+\eta\gamma,\\[-1pt]
+\|\tilde w_{t+1}\|^2
+&=\|\tilde w_t\|^2+2\eta\langle\tilde w_t,z_t\rangle+\eta^2\|z_t\|^2\\[-1pt]
+&\le\|\tilde w_t\|^2+\eta^2R^2.
+\end{aligned}
+$$
+对 $M$ 次错误求和, 得 $\langle\tilde w_M,\tilde w^*\rangle\ge M\eta\gamma$, $\|\tilde w_M\|^2\le M\eta^2R^2$. 再用 Cauchy--Schwarz 不等式,
+$$
+M\eta\gamma\le\|\tilde w_M\|\le\eta R\sqrt M
+\quad\Longrightarrow\quad
+\boxed{M\le(R/\gamma)^2}.
+$$
+因此线性可分时 perceptron 在有限步内收敛. 上界与维度无关, 但 feature scaling 会改变 $R$ 和 $\gamma$.
+
+\subsection{Kernel}
+\subsubsection*{Kernel Methods}
+\paragraph{定义.}A valid kernel satisfies $K(x,z)=\langle\phi(x),\phi(z)\rangle$ and every finite Gram matrix is PSD. Kernel SVM is a linear SVM in the feature space, without explicitly constructing $\phi$.
+\paragraph{原始问题.}令 $f(x)=\langle w,\phi(x)\rangle+b$, soft-margin primal 为
+$$
+\begin{aligned}
+\min_{w,b,\xi}\quad&\frac12\|w\|^2+C\sum_i\xi_i\\[-1pt]
+\mathrm{s.t.}\quad&y_i(\langle w,\phi(x_i)\rangle+b)\ge1-\xi_i,\quad \xi_i\ge0.
+\end{aligned}
+$$
+在 RKHS notation 下等价于最小化 $\frac12\|f\|_{\mathcal H_K}^2+C\sum_i[1-y_i(f(x_i)+b)]_+$.
+\paragraph{对偶问题.}令 $K_{ij}=K(x_i,x_j)$, $Q_{ij}=y_iy_jK_{ij}$. 消去 $w,b,\xi$ 得
+$$
+\begin{aligned}
+\max_{\alpha}\quad&\sum_i\alpha_i-\frac12\sum_{i,j}\alpha_i\alpha_jy_iy_jK(x_i,x_j)\\[-1pt]
+\mathrm{s.t.}\quad&0\le\alpha_i\le C,\qquad \sum_i\alpha_i y_i=0.
+\end{aligned}
+$$
+\paragraph{预测与参数.}求得 $\alpha^*$ 后,
+$$
+\begin{aligned}
+w^*&=\sum_i\alpha_i^*y_i\phi(x_i),\\[-1pt]
+f^*(x)&=\langle w^*,\phi(x)\rangle+b^*=\sum_i\alpha_i^*y_iK(x_i,x)+b^*.
+\end{aligned}
+$$
+对于 soft margin, 令 free support-vector set $\mathcal I_0=\{i:0<\alpha_i^*<C\}$. 在 $\mathcal I_0$ 上由 KKT 得 $y_i f^*(x_i)=1$, 因而
+$$
+b^*=\frac1{|\mathcal I_0|}\sum_{i\in\mathcal I_0}\left(y_i-\sum_j\alpha_j^*y_jK(x_j,x_i)\right).
+$$
+Hard margin 下任一 $\alpha_i^*>0$ 的 support vector 都满足同一等式. Soft margin 下 $\alpha_i^*=C$ 的点可能位于 margin 内或被误分类, 所以只能使用对应 KKT inequality; 若 $\mathcal I_0$ 为空, 则由这些不等式确定可行区间并选取 $b^*$.
+\paragraph{特征映射.}当 $K(x,z)=(x^Tz)^2$ 时, 可用 $x_i^2$ 和 $\sqrt2x_ix_j$ ($i<j$) 构造 feature; RBF kernel 对应无限维 feature map. Kernel ridge 使用 squared loss 和 RKHS norm penalty, SVM 使用 hinge loss; Gram matrix 存储成本为 $O(n^2)$.
+
+\subsubsection*{核岭回归闭式解}
+\paragraph{表示定理与闭式解.}线性特征矩阵时令 $K=XX^T$; 对一般 PSD kernel, $K_{ij}=K(x_i,x_j)$. 由 Representer theorem 的形式 $f(\cdot)=\sum_i\alpha_iK(x_i,\cdot)$,
+$$
+J(\alpha)=\frac12\|y-K\alpha\|_2^2+\frac\lambda2\alpha^TK\alpha,
+\qquad
+\boxed{\alpha=(K+\lambda I)^{-1}y}.
+$$
+得到 $\widehat f(x)=k_x^T(K+\lambda I)^{-1}y$, 其中 $k_x=(K(x_1,x),\ldots,K(x_n,x))^T$. 由 $\hat w_\lambda=X^T(XX^T+\lambda I)^{-1}y$ 也可得到同一结果; $\lambda>0$ 可处理 singular $K$.
+
+\subsection{Lasso}
+\subsubsection*{Lasso}
+\paragraph{目标与性质.}Lasso 求解
+$$\min_w\frac{1}{2n}\|y-Xw\|^2+\lambda\|w\|_1.$$
+$L_1$ penalty 可将系数压到精确的零, 因而具有 variable selection 效果. Coordinate descent 使用 soft threshold $S_\tau(z)=\operatorname{sign}(z)(|z|-\tau)_+$. 通常先 standardize features, 且不惩罚 intercept. 特征高度相关时, 被选变量可能不稳定.
+
+\subsection{Solving Problems by Search}
+\subsubsection*{搜索问题的状态空间}
+\paragraph{定义.}搜索问题需要明确 state representation、actions、transition model、goal test、path cost 和 branching factor $b$. 令 $d$ 为最浅 goal 的深度, $m$ 为最大深度, $C^*$ 为最优路径代价.
+\begin{itemize}
+  \item Tree search 保存搜索路径, 可能重复访问同一 physical state. Graph search 记录 closed set 或当前最优 $g$ value, 并进行 duplicate detection.
+  \item A* 的 completeness 通常要求 finite branching (或 finite reachable graph). 若 tree 深度可能无限, 还要求每条边代价至少为 $\epsilon>0$. Graph search 需要识别重复状态; zero-cost cycle 和 infinite branching 都需单独说明为何会终止.
+\end{itemize}
+
+\subsubsection*{BFS 与 DFS}
+\paragraph{比较.}
+\begin{itemize}
+  \item \textbf{BFS:} 每次扩展最浅节点. $b$ 有限且 goal 深度为 $d$ 时, BFS complete, 时间和空间为 $O(b^{d+1})$; step cost 相同时最优.
+  \item \textbf{DFS:} 每次扩展最深节点. 空间 $O(bm)$, 时间 $O(b^m)$; 不保证最优, 在 cyclic 或无限树上需要 graph checking 或 depth bound.
+\end{itemize}
+
+\subsubsection*{迭代加深与双向搜索}
+\paragraph{算法.}IDDFS 依次用深度限制 $0,1,\ldots,d$ 执行 depth-limited DFS. 当边代价均为 1 时, 它具有 BFS 的 completeness 和 optimality, 空间为 $O(bd)$, 时间为 $O(b^d)$. Bidirectional search 从 start 和 goal 两端同时扩展, 直到两个 frontier 相遇.
+\paragraph{适用条件.}Bidirectional search 要求 action 可逆, 能从 goal 反向搜索, 且能正确合并两端路径代价. 单位边代价时, 搜索量约为 $O(b^{d/2})$, 低于单向搜索的 $O(b^d)$.
+
+\subsubsection*{Greedy Best-First Search 与 A*}
+\paragraph{评价函数.}Greedy Best-First Search 使用 $f(n)=h(n)$, 一般不保证最优. A* 使用 $f(n)=g(n)+h(n)$, 其中 $g$ 是已走路径代价, $h$ 估计到 goal 的剩余代价; 每次扩展 OPEN 中 $f$ 最小的 state.
+\paragraph{启发式条件.}令 $h^*(n)$ 为从 $n$ 到 goal 的真实最小代价. Admissibility 要求 $0\le h(n)\le h^*(n)$ 且 $h(\mathrm{goal})=0$, 即不高估, 可保证 tree search optimality. Consistency 对每条边 $n\to n'$ 要求
+$$
+h(n)\le c(n,n')+h(n'),\qquad h(\mathrm{goal})=0.
+$$
+沿路径 telescoping 可得 consistency 蕴含 admissibility; 等价地, $f$ 沿边不下降. Graph search 中, consistent $h$ 使 state 出堆时即可定案; 若 $h$ 仅 admissible 但不 consistent, 发现更小 $g$ 时必须 reopen closed state. Relax constraints 可构造 admissible lower bound, 而 $\max(h_1,h_2)$ 仍 admissible.
+\paragraph{Graph Search 步骤.}
+\begin{enumerate}
+  \item 初始化 $g(s)=0$, 其余 $g=\infty$; 将 $s$ 放入以 $g+h$ 为 key 的 min-heap, 并记录 predecessor 用于恢复路径.
+  \item Pop 最小 $f$ 的 state; 只有当出堆 state 是 goal 时才返回. 对每条边 $u\to v$, 若 $g(u)+c(u,v)<g(v)$, 更新 $g(v)$ 和 predecessor, 再以新 $f$ 将 $v$ 入堆.
+  \item $h$ consistent 时, 出堆 state 加入 closed set; 若仅 admissible, 更优路径出现时 reopen closed state, 并跳过 stale heap entry.
+\end{enumerate}
+\paragraph{复杂度.}若最大 branching factor 为 $b$, 最优解深度为 $d$, A* 在最坏情况下仍可能生成指数数量的节点, 常用粗略界为时间和空间 $O(b^d)$. 强 heuristic 可减少扩展节点, 但 OPEN/closed 保存生成节点使空间通常是主要限制.
+
+\subsubsection*{A* 最优性与重加权证明}
+\paragraph{Dijkstra 式出堆证明.}令 $d(s,v)$ 为原图最短距离. 由前述 consistency 条件, 将边权重加势函数后定义为
+$$
+c_h(u,v)=c(u,v)+h(v)-h(u)\ge0.
+$$
+沿路径 $P:s\leadsto v$,
+$$
+g_h(P)=g(P)+h(v)-h(s),\qquad f(P)=g(P)+h(v)=g_h(P)+h(s).
+$$
+同一终点的所有路径只相差常数 $h(s)$, 因而 OPEN 按 $f$ 排序等价于 Dijkstra 按 reweighted distance 排序. 由 extract-min 证明, $v$ 出堆时 $g(v)=d(s,v)$, 且无需重新打开 closed state. 又因 $h(\mathrm{goal})=0$, 首个出堆的 goal 具有最优原始路径代价. 若图有限分支 (或有限状态), 且无限深搜索时边权有正下界, 算法 complete.
+\paragraph{边界.}若 $h$ 仅 admissible 而不 consistent, 某些重加权边可能为负, Dijkstra 论证不再成立, graph A* 必须在找到更小 $g$ 时重新打开状态. Tree-search A* 仍在 admissible $h$ 下最优. Parallel 或 limited-fringe 变体还需比较候选 goal 与所有待扩展 frontier 的最小优先级后才能返回.
+
+\subsubsection*{A* 求第 $k$ 短路}
+\paragraph{预处理与状态.}在边代价为正的有向有限图中, 求 $s\to t$ 的 $k$ 条最短 walk, 允许到达 $t$ 前重复经过顶点, 并假设 $s\ne t$. 在反向图上从 $t$ 执行 Dijkstra, 得到 $h(v)=\operatorname{dist}(v,t)$; 删除 $h(v)=\infty$ 的状态. Heap 中每个元素是不同的路径前缀状态 $(P,v)$, key 为 $f=g(P)+h(v)$, 而不是每个顶点只保留一个最优标签. 用 parent pointer 恢复路径; 等长但不同的 walk 仍分别计数.
+\paragraph{算法.}
+\begin{enumerate}
+  \item 用 $(f,g,v)=(h(s),0,s)$ 初始化 min-heap; 设每个点出堆次数 $cnt[v]=0$, 答案计数 $r=0$.
+  \item Pop 最小 $(f,g,v)$. 若 $v=t$, 将 $r$ 加一; 第 $k$ 次出堆时返回 $g$, 且不再扩展 $t$.
+  \item 否则增加 $cnt[v]$. 若 $cnt[v]>k$ 则不扩展; 否则对每条代价为 $w$ 的边 $v\to u$, 不去重地压入 $(g+w+h(u),g+w,u)$.
+\end{enumerate}
+限制的是 pop 次数, 不是插入次数. 正边权 (或排除 zero-cost cycle) 保证有限代价范围内只有有限个 walk prefix.
+\paragraph{正确性.}
+\begin{enumerate}
+  \item 对终点为 $v$ 的前缀 $P$, $g(P)+h(v)$ 是可扩展出的最小完整路径代价. 因此代价为 $C$ 的任一完整路径的前缀 key 不超过 $C$; 出堆的 goal key 等于真实代价, 故答案按非降序输出.
+  \item 若某个较晚前缀在 $v$ 被截断, 已有 $k$ 个不更贵的前缀在 $v$ 扩展, 且每个都沿相同下一条边产生替代前缀. 沿任意后缀重复此替代, 可得到 $k$ 条不更贵的完整路径, 所以被截断前缀不可能产生前 $k$ 个答案.
+  \item 因此第 $k$ 个出堆的 $t$ 是第 $k$ 短路径.
+\end{enumerate}
+\paragraph{堆与 Dijkstra 的区别.}Dijkstra 对每个顶点保留一个最优 $g[v]$, 通过 decrease-key 或跳过 stale label, 并在每个顶点定案一次. 本算法中每个 heap item 对应不同路径前缀, 重复顶点和等代价条目都有意义, 因此不能 decrease-key、去重, 也不能因某条目的 $g$ 大于当前最优 $g[v]$ 而跳过. $cnt[v]\le k$ 限制扩展次数而非 heap entry 数; 第 $k$ 次目标点出堆时终止. 该算法允许重复顶点; 若要求 loopless path, 应使用 Yen's algorithm. 令 $n=|V|$, $m=|E|$, 反向 Dijkstra 复杂度为 $O(m\log n)$; 后续搜索为 $O(km\log(km))$, heap 空间为 $O(km)$.
+
+\subsection{Beyond Classical Search}
+\subsubsection*{Minimax 与 Alpha--Beta Pruning}
+\paragraph{递归.}终止状态的 utility 为 $U$. MAX 节点取 $V(s)=\max_aV(T(s,a))$, MIN 节点取 $V(s)=\min_aV(T(s,a))$. Alpha--beta 初始化 $\alpha=-\infty,\beta=\infty$; 当 $\alpha\ge\beta$ 时剪枝, 不改变 minimax value.
+\paragraph{复杂度.}搜索深度为 $m$, branching factor 为 $b$ 时, full minimax 时间为 $O(b^m)$. Alpha--beta 最坏时间相同; move ordering 理想时约为 $O(b^{m/2})$. 设置 depth limit 后需配合 heuristic evaluation function.
+
+\subsubsection*{局部搜索与条件规划}
+\begin{itemize}
+  \item \textbf{Local search:} Hill climbing 可能停在 local maximum、plateau 或 ridge. Random restart 能增加探索覆盖, 但不保证有限步找到 global optimum.
+  \item \textbf{Contingency planning:} OR node 只需找到一个成功 action; AND node 的每个可能结果都必须有成功子计划. Belief state 表示与历史观测相容的状态集合或分布, 每步用 transition prediction 和 observation filtering 更新.
+  \item \textbf{Sampling-based planning:} Cross-Entropy Method 对 action sequence 采样, 保留 elite sample 并据此更新 proposal distribution. 每次只执行第一个 action, 再重新规划, 得到 closed-loop controller. 对 stochastic 或 adversarial task, state 应包含不确定性, 并用 expected-utility 或 AND--OR backup, 而不是单一路径 goal test.
+\end{itemize}
+
+\subsubsection*{模拟退火}
+\paragraph{算法.}令 $E(x)$ 为待最小化的 objective, $T>0$ 为 temperature. 每轮随机产生邻居 $x'$, 设 $\Delta=E(x')-E(x)$:
+\begin{enumerate}
+  \item 初始化当前解 $x$, 并保存目前最佳解 $x_{best}$; 设定初始 temperature $T_0$ 和 cooling schedule.
+  \item 若 $\Delta\le0$, 接受 $x'$; 否则以概率 $\exp(-\Delta/T)$ 接受.
+  \item 若新解优于 $x_{best}$, 更新最佳解; 按 cooling schedule 降低 $T$, 并在每个 temperature 下重复尝试邻居.
+  \item 当达到 temperature threshold 或 iteration budget 时停止, 返回 $x_{best}$.
+\end{enumerate}
+高温时较常接受变差移动, 有助于离开 local minimum; 降温后搜索逐渐偏向改善 objective. 有限 cooling schedule 不保证找到 global optimum.
+
+\subsubsection*{遗传算法}
+\paragraph{基本思想.}维护候选解 population, 按 fitness 偏向选择繁殖个体. Crossover 组合 parent, mutation 引入变化.
+\paragraph{算法.}
+\begin{enumerate}
+  \item 初始化 population, 计算每个候选解的 fitness.
+  \item 按 fitness 选择 parent, fitness 越高的候选解被选概率越大.
+  \item 对 parent 执行 crossover 与 mutation 生成 offspring, 可选择保留当前最优个体.
+  \item 更新 population 并重复, 直到 evaluation budget 用尽或达到 stopping rule; 返回搜索到的最佳候选解.
+\end{enumerate}
+Genetic algorithm 是适用于离散或非凸搜索的随机 population-based heuristic, 一般不保证有限时间内找到全局最优解.
+
+\subsection{Markov Decision Processes}
+\subsubsection*{Markov Decision Processes and Returns}
+\paragraph{定义.}An MDP has state set $\mathcal S$, actions $\mathcal A(s)$, joint dynamics $p(s',r|s,a)$ and discount $0\le\gamma<1$. The Markov condition is
+$$\Pr(S_{t+1},R_{t+1}|S_{0:t},A_{0:t})=\Pr(S_{t+1},R_{t+1}|S_t,A_t).$$
+A policy is $\pi(a|s)$. Model-based methods use known or learned $p$; model-free methods learn from sampled transitions.
+\paragraph{回报.}For an episode ending at $T$, $G_t=\sum_{k=0}^{T-t-1}\gamma^kR_{t+k+1}$; continuing tasks use the discounted infinite sum. Define $V^\pi(s)=\mathbb E_\pi[G_t|S_t=s]$ and $Q^\pi(s,a)=\mathbb E_\pi[G_t|S_t=s,A_t=a]$, so $V^\pi(s)=\sum_a\pi(a|s)Q^\pi(s,a)$. Set the terminal continuation value to zero.
+
+\subsubsection*{Bellman Equations}
+\paragraph{期望方程.}With $\sum_{s',r}p(s',r|s,a)=1$,
+$$V^\pi(s)=\sum_a\pi(a|s)\sum_{s',r}p(s',r|s,a)[r+\gamma V^\pi(s')],$$
+$$Q^\pi(s,a)=\sum_{s',r}p(s',r|s,a)[r+\gamma\sum_{a'}\pi(a'|s')Q^\pi(s',a')].$$
+These equations average the next transition and the policy action.
+\paragraph{最优方程.}Replace policy averaging by maximization:
+$$V^*(s)=\max_a\sum_{s',r}p(s',r|s,a)[r+\gamma V^*(s')],$$
+$$
+\begin{aligned}
+Q^*(s,a)&=\sum_{s',r}p(s',r|s,a)\\[-1pt]
+&\quad \bigl[r+\gamma\max_{a'}Q^*(s',a')\bigr],\\
+V^*(s)&=\max_aQ^*(s,a).
+\end{aligned}
+$$
+For transition-dependent rewards use the expectation inside the sum. A terminal transition omits the bootstrap term.
+
+\subsubsection*{Bellman Operators}
+\paragraph{Bellman 算子.}For a finite discounted MDP, $0\le\gamma<1$, define
+$$
+\begin{aligned}
+(T^\pi V)(s)&=r(s,\pi(s))+\gamma\sum_{s'}P(s'|s,\pi(s))V(s'),\\
+(TV)(s)&=\max_{a\in\mathcal A(s)}
+\left\{r(s,a)+\gamma\sum_{s'}P(s'|s,a)V(s')\right\}.
+\end{aligned}
+$$
+\paragraph{单调性与压缩性.}若 $U\le V$, 由转移概率非负可得 $T^\pi U\le T^\pi V$ 且 $TU\le TV$. 对任意 $V,W$,
+$$
+\begin{aligned}
+|TV(s)-TW(s)|&\le\gamma\max_a\sum_{s'}P(s'|s,a)|V(s')-W(s')|\\[-1pt]
+&\le\gamma\|V-W\|_\infty.
+\end{aligned}
+$$
+$T^\pi$ 同理, 所以二者都是 sup norm 下的 $\gamma$-contraction. 由 contraction mapping theorem, $V^\pi=T^\pi V^\pi$ 与 $V^*=TV^*$ 分别是唯一 fixed point. 对 $V^*$ 贪心的 deterministic policy 满足 $T^\pi V^*=TV^*=V^*$, 因而达到最优值.
+
+\subsubsection*{策略梯度定理证明}
+\paragraph{似然比推导.}考虑有限轨迹 $\tau=(s_1,a_1,\ldots,s_T,a_T)$, 令 $G(\tau)=\sum_{t=1}^T r(s_t,a_t)$, $J(\theta)=\mathbb E_{\tau\sim p_\theta}[G(\tau)]$. 假设初始状态分布和环境转移概率不依赖 $\theta$, 则
+$$
+\begin{aligned}
+p_\theta(\tau)&=\rho(s_1)\prod_{t=1}^T\pi_\theta(a_t|s_t)
+                 \prod_{t=1}^TP(s_{t+1}|s_t,a_t),\\
+\nabla_\theta\log p_\theta(\tau)&=\sum_{t=1}^T\nabla_\theta\log\pi_\theta(a_t|s_t).
+\end{aligned}
+$$
+使用 $\nabla p=p\nabla\log p$,
+$$
+\begin{aligned}
+\nabla_\theta J
+&=\mathbb E\left[G(\tau)\sum_t\nabla_\theta\log\pi_\theta(A_t|S_t)\right]\\
+&=\mathbb E\left[\sum_tG_t\nabla_\theta\log\pi_\theta(A_t|S_t)\right].
+\end{aligned}
+$$
+其中 $G_t=\sum_{u=t}^T r(S_u,A_u)$. 第二个等式中, 给定 $S_t$ 后, 过去奖励与当前 score 的乘积期望为零, 因而每个 score 只需乘 reward-to-go; 等价地, 也可乘 $Q_t^\pi(S_t,A_t)=\mathbb E[G_t|S_t,A_t]$. 此外, 因 $\mathbb E_{A\sim\pi}[\nabla\log\pi(A|s)]=0$, 可以减去只依赖 state 的 baseline $b(S_t)$.
+\subsubsection*{REINFORCE}
+\paragraph{算法.}Roll out an episode with $\pi_\theta$, compute each reward-to-go $G_t$, then ascend using the Monte Carlo estimate
+$$\theta\leftarrow\theta+\eta\sum_{t=1}^T(G_t-b(S_t))\nabla_\theta\log\pi_\theta(A_t|S_t).$$
+This is an on-policy, unbiased policy-gradient estimator; reward-to-go and a baseline reduce variance.
+
+\subsection{Policy Iteration}
+\subsubsection*{策略迭代与有限步收敛证明}
+\paragraph{算法.}Start from deterministic $\pi_0$. Repeat exact policy evaluation and greedy improvement:
+\begin{enumerate}
+  \item Solve $V^{\pi_k}=T^{\pi_k}V^{\pi_k}$, equivalently $V^{\pi_k}=(I-\gamma P^{\pi_k})^{-1}r^{\pi_k}$.
+  \item Choose $\pi_{k+1}$ so $T^{\pi_{k+1}}V^{\pi_k}=TV^{\pi_k}$ statewise; if $\pi_k(s)$ is already maximizing, retain it to break ties.
+  \item If $\pi_{k+1}=\pi_k$, return $\pi_k$; otherwise repeat.
+\end{enumerate}
+\paragraph{有限步收敛证明.}由 greedy improvement 和 policy fixed-point equation,
+$$T^{\pi_{k+1}}V^{\pi_k}=TV^{\pi_k}\ge T^{\pi_k}V^{\pi_k}=V^{\pi_k}.$$
+\begin{enumerate}
+  \item 因 $T^{\pi_{k+1}}$ 单调, 从 $V^{\pi_k}$ 开始反复应用该算子会单调上升至唯一 fixed point $V^{\pi_{k+1}}$, 所以 $V^{\pi_{k+1}}\ge V^{\pi_k}$.
+  \item 若 $\pi_k$ 非最优, 则 $V^{\pi_k}\ne V^*$. 由于 $T$ 的 fixed point 唯一, $TV^{\pi_k}\ne V^{\pi_k}$, 故至少一个 state 上改进严格, $V^{\pi_{k+1}}\ne V^{\pi_k}$.
+  \item deterministic policies 数量有限且每轮严格改进, 策略不会重复, PI 因而有限步终止. 终止时 $V^\pi=T^\pi V^\pi=TV^\pi$, 由唯一性得 $V^\pi=V^*$, 返回策略最优.
+\end{enumerate}
+\subsection{Value Iteration}
+\subsubsection*{值迭代与压缩映射收敛证明}
+\paragraph{算法与误差界.}Initialize any $V_0$ and synchronously update all states using the old vector:
+$$V_{k+1}=TV_k,\qquad \pi_k\text{ chosen greedy so }T^{\pi_k}V_k=TV_k.$$
+由 contraction,
+$$
+\|V_k-V^*\|_\infty=\|T^kV_0-T^kV^*\|_\infty\le\gamma^k\|V_0-V^*\|_\infty\to0.
+$$
+对任意 $V$ 的 greedy policy $\pi$, 有 $TV=T^\pi V$. 在 $TV-T^\pi V^\pi$ 中加减 $T^\pi V$ 和 $TV^*$, 再用 contraction, 得
+$$
+\begin{aligned}
+\|V^*-V^\pi\|_\infty
+&\le\gamma\|V^*-V\|_\infty+\gamma\|V-V^\pi\|_\infty\\
+&\le2\gamma\|V-V^*\|_\infty+\gamma\|V^*-V^\pi\|_\infty,
+\end{aligned}
+$$
+so
+$$
+\begin{aligned}
+(1-\gamma)\|V^*-V^\pi\|_\infty
+&\le2\gamma\|V-V^*\|_\infty,\\
+\|V^*-V^\pi\|_\infty
+&\le\frac{2\gamma}{1-\gamma}\|V-V^*\|_\infty.
+\end{aligned}
+$$
+因此取 $V=V_k$ 时 greedy-policy value gap 趋于零; deterministic policies 有限, 所以该 gap 最终为零, $\pi_k$ 最终最优. VI 的 value 几何收敛.
+
+\subsection{TD-Learning}
+\subsubsection*{DP, MC 与 TD 学习}
+\paragraph{目标与模型.}
+\begin{itemize}
+  \item \textbf{DP:} 已知 transition 和 reward model, 每轮执行完整 Bellman expectation, 并从当前 value bootstrap.
+  \item \textbf{MC:} 不需要 model, 等 episode 结束后用完整 return $G_t$ 更新. Sampled target 对 policy value 无偏, 但 variance 较高.
+  \item \textbf{TD:} 不需要 model, 每次采样一个 transition 并立即 bootstrap, 因而引入 bias, 但可以 online learning.
+\end{itemize}
+\paragraph{更新.}令 $d_t=1$ 表示 transition 终止, 否则 $d_t=0$; terminal transition 的 bootstrap 项为零. MC 使用完整 return 更新: $V_{t+1}(S_t)=V_t(S_t)+\alpha[G_t-V_t(S_t)]$. TD(0) 的 one-step error 为
+$$
+\begin{aligned}
+\delta_t&=R_{t+1}+\gamma(1-d_t)V_t(S_{t+1})\\[-1pt]
+&\quad -V_t(S_t),\\[-1pt]
+V_{t+1}(S_t)&=V_t(S_t)+\alpha\delta_t.
+\end{aligned}
+$$
+因此 $n$-step target 在 TD 与 MC 之间插值.
+
+\subsubsection*{TD($\lambda$) 与资格迹}
+\paragraph{前向 $\lambda$-return.}令 $G_t^{(n)}$ 表示 n-Step Returns 小节定义的 $n$-step target. 对终止于 $T$ 的 episode,
+$$
+\begin{aligned}
+G_t^\lambda
+&=(1-\lambda)\sum_{n=1}^{T-t-1}\lambda^{n-1}G_t^{(n)}
+  +\lambda^{T-t-1}G_t,\\
+V(S_t)&\leftarrow V(S_t)+\alpha[G_t^\lambda-V(S_t)].
+\end{aligned}
+$$
+对 continuing task, $0\le\lambda<1$ 时 $G_t^\lambda=(1-\lambda)\sum_{n\ge1}\lambda^{n-1}G_t^{(n)}$. 因而 $\lambda=0$ 退化为 TD(0), $\lambda=1$ 则得到该 episode 的 Monte Carlo return.
+\paragraph{后向资格迹.}令 $E_{-1}(s)=0$. 每次 transition 先更新 accumulating trace, 再使用前文定义的 one-step TD error $\delta_t$ 同步更新各状态价值:
+$$
+\begin{aligned}
+E_t(s)&=\gamma\lambda E_{t-1}(s)+\mathbf1\{S_t=s\},\\
+V_{t+1}(s)&=V_t(s)+\alpha\delta_tE_t(s),\qquad \forall s.
+\end{aligned}
+$$
+在 termination 时 $d_t=1$, 因此没有 bootstrap; 下一个 episode 前清空全部 traces. $E_t(s)$ 记录状态 $s$ 被访问的近期程度和次数: trace 以 $\gamma\lambda$ 衰减, 当前误差按各状态剩余 eligibility 分配.
+\paragraph{设计目的.}$\gamma$ 折扣未来 reward; $\lambda$ 控制 credit 向过去回传的时间范围, trace 以 $\gamma\lambda$ 有效衰减. $\lambda$ 小时更依赖 bootstrap (通常 bias 较高、variance 较低); $\lambda$ 大时使用更长的 sampled return (通常 bootstrap bias 较低、variance 较高). 与固定一个 $n$ 不同, $\lambda$-return 对所有 horizon 做几何加权. Eligibility trace 逐个 transition 在线分配 credit; tabular dense update 每步成本为 $O(|\mathcal S|)$. Tabular prediction 中, 若一个 episode 内冻结 $V$, forward/backward offline update 相同; 普通 online accumulating trace 会随 $V$ 更新, 因而不一定严格等价.
+
+\subsection{Q-Learning}
+\subsubsection*{Q-Learning Update}
+\paragraph{算法与目标.}Initialize a Q-table and act with a behavior policy such as $\epsilon$-greedy. After observing $(S_t,A_t,R_{t+1},S_{t+1})$, let $d_t=1$ for terminal transitions and $0$ otherwise. Q-learning uses the off-policy greedy target:
+$$
+\begin{aligned}
+Y_t^Q&=R_{t+1}+\gamma(1-d_t)\max_{a'}Q_t(S_{t+1},a'),\\
+Q_{t+1}(S_t,A_t)&=Q_t(S_t,A_t)+\alpha[Y_t^Q-Q_t(S_t,A_t)].
+\end{aligned}
+$$
+At termination the bootstrap is zero. Q-learning's target does not depend on the sampled next action and it is off-policy.
+
+\subsubsection*{探索与利用权衡}
+\paragraph{$\epsilon$-greedy policy.}以概率 $1-\epsilon$ 选择 $A_t\in\arg\max_a Q_t(S_t,a)$; 以概率 $\epsilon$ 在可用 action 中均匀随机选择. Exploration 用于采样 value 尚不确定的 action; exploitation 选择当前估值最高的 action. $\epsilon$ 大时覆盖更广, 但即时 reward 可能降低; $\epsilon$ 小时更依赖当前估值, 可能错过更优 action. 随着估值改善逐步减小 $\epsilon$, 可由 exploration 转向 exploitation.
+
+\subsubsection*{Deep Q-Networks (DQN)}
+\paragraph{目标与 off-policy.}DQN 用 neural network $Q_\theta(s,a)$ 近似 $Q^*(s,a)$, 通常由一个 state 输入同时输出所有 discrete action 的 value. Transition 可由 $\epsilon$-greedy 或旧 behavior policy 采集, 而 bootstrap target 使用 greedy action. 对 replay transition $(s_i,a_i,r_i,s_i',d_i)$ 和冻结的 target 参数 $\theta^-$,
+$$y_i=r_i+\gamma(1-d_i)\max_{a'}Q_{\theta^-}(s_i',a'),\qquad e_i=y_i-Q_\theta(s_i,a_i).$$
+Squared TD objective 为 $L(\theta)=\frac1{2B}\sum_{i=1}^B e_i^2$; 为增强 robustness, 可用 Huber loss 替代 $e_i^2/2$. Target $y_i$ 采用 stop-gradient, 因而 $\nabla_\theta L=-\frac1B\sum_i e_i\nabla_\theta Q_\theta(s_i,a_i)$, SGD 更新为 $\theta\leftarrow\theta+\frac{\eta}{B}\sum_i e_i\nabla_\theta Q_\theta(s_i,a_i)$. 只有被选 action 的输出获得 loss gradient.
+\paragraph{计算流程.}
+\begin{enumerate}
+  \item 初始化 online 参数 $\theta$, 令 target 参数 $\theta^-\leftarrow\theta$, 并创建 replay buffer $\mathcal D$; 使用探索性 behavior policy 采集并存储 $(s,a,r,s',d)$.
+  \item 从 $\mathcal D$ 抽取 minibatch, 用 target network 的 greedy value 计算 $y_i$; 若 $d_i=1$ 则不 bootstrap.
+  \item 只通过 $Q_\theta(s_i,a_i)$ 反向传播, 最小化 minibatch TD loss.
+  \item 定期令 $\theta^-\leftarrow\theta$, 或做 soft update $\theta^-\leftarrow\tau\theta+(1-\tau)\theta^-$. Replay 重用数据并降低时间相关性; 缓慢更新的 target 可减轻 moving-target feedback.
+\end{enumerate}
+\paragraph{变体.}
+\begin{itemize}
+  \item \textbf{Double DQN:} online network 选择 $a_i^*=\arg\max_{a'}Q_\theta(s_i',a')$, target network 再计算 $y_i=r_i+\gamma(1-d_i)Q_{\theta^-}(s_i',a_i^*)$. 将 selection 与 evaluation 分开可减轻 max-induced overestimation.
+  \item \textbf{Dueling DQN:} 分开建模 state value 与 action advantage, $Q(s,a)=V(s)+A(s,a)-\frac1{|\mathcal A|}\sum_b A(s,b)$; action 影响相近时, 共享的 $V$ 可复用更多信息.
+  \item \textbf{Prioritized replay (PER):} 按 $P(i)\propto(|e_i|+\epsilon)^\alpha$ 采样, 并以 $w_i\propto(NP(i))^{-\beta}$ 加权 loss, 其中 $N=|\mathcal D|$, 用于修正非均匀采样引入的 bias.
+  \item \textbf{Multi-step / NoisyNet / distributional:} 分别用 $n$-step return 加快 reward 传播, 用 parameter noise 探索, 或直接预测 return distribution 而非仅预测均值.
+  \item \textbf{Rainbow:} 组合 Double、Dueling、PER、multi-step return、NoisyNet 和 categorical distributional learning (C51). 各组件改善 DQN 的不同方面; nonlinear function approximation 没有一般的 tabular-style convergence guarantee.
+\end{itemize}
+
+\subsection{SARSA}
+\subsubsection*{SARSA Update}
+\paragraph{算法与目标.}SARSA is on-policy: sample the actual next action $A_{t+1}$ from the behavior policy and use it in the target,
+$$
+\begin{aligned}
+Y_t^S&=R_{t+1}+\gamma(1-d_t)Q_t(S_{t+1},A_{t+1}),\\
+Q_{t+1}(S_t,A_t)&=Q_t(S_t,A_t)+\alpha[Y_t^S-Q_t(S_t,A_t)].
+\end{aligned}
+$$
+At termination the bootstrap is zero and no $A_{t+1}$ is needed. With exploration, SARSA evaluates the behavior policy and can prefer safer actions. Expected SARSA replaces $Q(S_{t+1},A_{t+1})$ by $\sum_{a'}\pi(a'|S_{t+1})Q(S_{t+1},a')$.
+
+\subsection{n-Step Bootstrapping}
+\subsubsection*{n 步回报}
+\paragraph{目标.}若 $t+n$ 尚未终止, pre-update 的 $n$-step target 为
+$$G_{t:t+n}=\sum_{i=1}^{n}\gamma^{i-1}R_{t+i}+\gamma^nV_{t+n-1}(S_{t+n}).$$
+若提前终止, 则去掉 bootstrap tail, 使用完整 return. 所有项都必须基于同一份 pre-update table. $n=1$ 时退化为 TD(0); 到达 episode endpoint 时退化为 MC.
+\paragraph{动作值.}n-step SARSA 将 tail 替换为 $Q_{t+n-1}(S_{t+n},A_{t+n})$, 并在 termination 时省略. Off-policy correction 只需对 target policy 尚未平均掉的 action 使用 importance ratio; behavior policy 必须覆盖 target policy 中所有概率非零的 action.
+
+\CheatModuleEnd
+\end{document}
